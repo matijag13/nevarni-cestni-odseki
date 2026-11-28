@@ -137,7 +137,14 @@ if len(sys.argv) > 4:
     uporabljene = {g["html"] if g["vrsta"] == "map" else g["datoteka"] for g in grafi}
     for f in uporabljene:
         shutil.copy2(os.path.join(splet, f), os.path.join(docs, f))
-    shutil.copy2(os.path.join(splet, "index.html"), os.path.join(docs, "index.html"))
+    # Predloga je odlomek brez <html> in <head> (tako jo pričakuje predogled claude.ai); za GitHub Pages jo zavijemo v celoten dokument
+    odlomek = io.open(os.path.join(splet, "index.html"), encoding="utf-8").read()
+    glava, telo = odlomek.split("</style>", 1)
+    glava = glava.replace('<meta charset="utf-8">\n', "")
+    dokument = ('<!doctype html>\n<html lang="sl">\n<head>\n<meta charset="utf-8">\n'
+                '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
+                + glava + "</style>\n</head>\n<body>" + telo + "</body>\n</html>\n")
+    io.open(os.path.join(docs, "index.html"), "w", encoding="utf-8", newline="\n").write(dokument)
     open(os.path.join(docs, ".nojekyll"), "w").close()
     if not os.path.exists(os.path.join(docs, "predstavitev.json")):
         io.open(os.path.join(docs, "predstavitev.json"), "w", encoding="utf-8", newline="\n").write("[]\n")

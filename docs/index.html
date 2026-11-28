@@ -1,4 +1,8 @@
+<!doctype html>
+<html lang="sl">
+<head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Nevarni cestni odseki</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -155,6 +159,8 @@ footer.noga-strani .wrap { padding-block: 20px 32px; }
 @media (max-width: 700px) { .glava .wrap { gap: 8px 16px; } nav.glavni { order: 3; flex-basis: 100%; } main { padding-block: 28px 56px; } }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
 </style>
+</head>
+<body>
 
 <header class="glava">
   <div class="wrap">
@@ -455,3 +461,5 @@ skupniIzbor.then(a => {
   if (!osebni && a.length) { izbor = a; $("#st-izbranih").textContent = izbor.length; if (location.hash === "#predstavitev") pokazi(); }
 });
 </script>
+</body>
+</html>
