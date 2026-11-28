@@ -1,0 +1,457 @@
+<meta charset="utf-8">
+<title>Nevarni cestni odseki</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Postavitev: bela glava z navigacijo med koraki; vsak korak ima levo seznam podstrani, desno vsebino izbrane podstrani.
+   Minimalistično in nevtralno; barvo nosijo samo grafi. Namerno samo svetla tema, ker imajo grafi svetla ozadja. */
+:root {
+  color-scheme: light;
+  --bg: #ffffff;
+  --surface: #f6f7f8;
+  --ink: #15181c;
+  --muted: #646b74;
+  --line: #e4e7ea;
+  --line-strong: #cfd4d9;
+  --accent: #1f5fae;
+  --good: #1d7a4f;
+  --focus: #1f5fae;
+  --font: "Inter", "Segoe UI", system-ui, sans-serif;
+  --r: 8px;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body { background: var(--bg); color: var(--ink); font: 15px/1.6 var(--font); margin: 0; -webkit-font-smoothing: antialiased; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+button { font: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.wrap { max-width: 1240px; margin: 0 auto; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+
+/* Glava */
+.glava { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: rgba(255, 255, 255, .96); border-bottom: 1px solid var(--line); backdrop-filter: blur(6px); }
+.glava .wrap { display: flex; align-items: center; gap: 24px; min-height: 60px; flex-wrap: wrap; padding-block: 8px; }
+.znamka { color: var(--ink); font-weight: 600; font-size: 1rem; letter-spacing: -.01em; white-space: nowrap; }
+.znamka:hover { text-decoration: none; }
+.znamka span { color: var(--muted); font-weight: 400; margin-left: 6px; }
+nav.glavni { flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+nav.glavni::-webkit-scrollbar { display: none; }
+nav.glavni ul { display: flex; gap: 4px; list-style: none; margin: 0; padding: 0; white-space: nowrap; }
+nav.glavni a { display: block; color: var(--muted); font-size: .92rem; font-weight: 500; padding: 8px 10px; border-radius: 6px; }
+nav.glavni a:hover { color: var(--ink); background: var(--surface); text-decoration: none; }
+nav.glavni a[aria-current="page"] { color: var(--ink); background: var(--surface); }
+.predst-gumb { color: var(--ink); border: 1px solid var(--line-strong); border-radius: 6px; padding: 7px 12px; font-size: .88rem; font-weight: 500; display: inline-flex; gap: 8px; align-items: center; white-space: nowrap; }
+.predst-gumb:hover { text-decoration: none; border-color: var(--ink); }
+.predst-gumb .n { font-variant-numeric: tabular-nums; color: var(--muted); }
+
+main { padding-block: 40px 72px; }
+h1 { font-size: clamp(1.75rem, 3.4vw, 2.35rem); line-height: 1.15; font-weight: 600; letter-spacing: -.02em; margin: 0; text-wrap: balance; }
+h2 { font-size: 1.3rem; line-height: 1.25; font-weight: 600; letter-spacing: -.01em; margin: 0; text-wrap: balance; }
+h3 { font-size: 1.02rem; line-height: 1.35; font-weight: 600; margin: 0; text-wrap: balance; }
+p { margin: 0; }
+.uvod { color: var(--muted); max-width: 72ch; }
+.oznaka { font-size: .74rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.stolpec { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; }
+.blok { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.naslov-strani { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.okvir { border: 1px solid var(--line); border-radius: var(--r); padding: 18px 20px; background: var(--bg); }
+
+/* Pregled */
+.stevilke { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
+.stevilka { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 18px 20px; display: grid; gap: 6px; align-content: start; }
+.stevilka b { font-size: 1.9rem; line-height: 1.05; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.stevilka span { font-size: .9rem; color: var(--ink); }
+.stevilka small { color: var(--muted); font-size: .8rem; }
+.mini { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+.mini .okvir { padding: 16px 16px 8px; display: grid; gap: 6px; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.mini h3 { font-size: .95rem; }
+.potek { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; counter-reset: k; }
+.potek li { border-top: 2px solid var(--ink); padding-top: 12px; display: grid; gap: 6px; align-content: start; counter-increment: k; }
+.potek li.kasneje { border-top-color: var(--line-strong); }
+.potek li::before { content: "Korak " counter(k); font-size: .74rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.potek a { color: var(--ink); font-weight: 600; font-size: 1.02rem; }
+.potek p { font-size: .9rem; color: var(--muted); }
+
+/* Korak s podstranmi */
+.korak { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 48px; align-items: start; }
+.podstrani { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 84px); display: grid; gap: 2px; }
+.podstrani .oznaka { padding: 0 10px 8px; }
+.podstrani button { text-align: left; border: 0; background: transparent; color: var(--muted); padding: 8px 10px; border-radius: 6px; cursor: pointer; font-size: .92rem; line-height: 1.35; }
+.podstrani button:hover { color: var(--ink); background: var(--surface); }
+.podstrani button[aria-current="true"] { color: var(--ink); background: var(--surface); font-weight: 600; }
+.vsebina-koraka { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; min-width: 0; }
+.orodja { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.orodja > span { font-size: .82rem; color: var(--muted); margin-right: 2px; }
+.filter { font-size: .82rem; border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 999px; padding: 5px 11px; cursor: pointer; }
+.filter[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.listanje { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 18px; }
+.listanje button { border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 6px; padding: 10px 14px; cursor: pointer; font-size: .9rem; display: grid; gap: 2px; text-align: left; }
+.listanje button:hover { border-color: var(--ink); }
+.listanje button small { color: var(--muted); font-size: .76rem; }
+.listanje .naprej { text-align: right; margin-left: auto; }
+@media (max-width: 860px) {
+  .korak { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .podstrani { position: static; display: flex; overflow-x: auto; gap: 6px; scrollbar-width: none; min-width: 0; }
+  .podstrani .oznaka { display: none; }
+  .podstrani button { white-space: nowrap; border: 1px solid var(--line); }
+}
+
+/* Tabele */
+.tabela { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r); }
+table { border-collapse: collapse; width: 100%; min-width: 720px; font-size: .88rem; }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: .74rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); background: var(--surface); }
+tr:last-child td { border-bottom: 0; }
+td.st, th.st { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.izid { font-weight: 600; white-space: nowrap; }
+.izid.da { color: var(--good); }
+.izid.ne { color: var(--muted); }
+
+/* Podatki */
+.lijak { display: grid; gap: 14px; }
+.stopnica { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.stopnica .vrstica { display: flex; justify-content: space-between; gap: 10px; font-size: .9rem; }
+.stopnica .vrstica b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.stopnica .pas { height: 8px; background: var(--surface); border-radius: 4px; overflow: hidden; }
+.stopnica .pas i { display: block; height: 100%; background: var(--ink); border-radius: 4px; }
+.ciscenje { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.ciscenje li { display: grid; grid-template-columns: minmax(150px, 220px) minmax(0, 1fr); gap: 4px 24px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.ciscenje li b { font-weight: 600; }
+.ciscenje li span { color: var(--muted); font-size: .92rem; }
+@media (max-width: 620px) { .ciscenje li { grid-template-columns: minmax(0, 1fr); } }
+
+/* Grafi */
+.kartice { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+.graf { border: 1px solid var(--line); border-radius: var(--r); padding: 20px 22px 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; background: var(--bg); }
+.graf[hidden] { display: none; }
+.meta { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; font-size: .78rem; color: var(--muted); }
+.podnaslov { color: var(--muted); font-size: .88rem; max-width: 90ch; margin-top: -4px; }
+.plot { width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; }
+.plot img { display: block; width: 100%; height: auto; }
+.plot iframe { display: block; width: 100%; border: 1px solid var(--line); border-radius: 6px; }
+.plot .nalaganje { display: grid; place-items: center; height: 100%; min-height: inherit; color: var(--muted); font-size: .85rem; background: var(--surface); border-radius: 6px; }
+.opis { max-width: 90ch; font-size: .93rem; }
+.noga { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: center; border-top: 1px solid var(--line); padding-top: 12px; }
+.vir { font-size: .78rem; color: var(--muted); }
+.izberi { font-size: .84rem; font-weight: 500; border: 1px solid var(--line-strong); color: var(--ink); background: var(--bg); border-radius: 6px; padding: 7px 11px; cursor: pointer; display: inline-flex; gap: 7px; align-items: center; }
+.izberi:hover { border-color: var(--ink); }
+.izberi[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.izberi svg { width: 13px; height: 13px; }
+
+/* Predstavitev in prazne strani */
+.oder { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.oder h3 { font-size: clamp(1.25rem, 2.4vw, 1.7rem); letter-spacing: -.01em; }
+.krmilo { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.krmilo button { border: 1px solid var(--line-strong); background: var(--bg); color: var(--ink); border-radius: 6px; padding: 8px 13px; cursor: pointer; font-size: .9rem; }
+.krmilo button:hover { border-color: var(--ink); }
+.krmilo .stevec { font-variant-numeric: tabular-nums; color: var(--muted); font-size: .9rem; margin-inline: 6px; }
+.prazno { border: 1px dashed var(--line-strong); border-radius: var(--r); padding: 28px; display: grid; gap: 10px; max-width: 680px; }
+.prazno p { color: var(--muted); }
+
+footer.noga-strani { border-top: 1px solid var(--line); color: var(--muted); font-size: .8rem; }
+footer.noga-strani .wrap { padding-block: 20px 32px; }
+@media (max-width: 700px) { .glava .wrap { gap: 8px 16px; } nav.glavni { order: 3; flex-basis: 100%; } main { padding-block: 28px 56px; } }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<header class="glava">
+  <div class="wrap">
+    <a class="znamka" href="#pregled">Nevarni cestni odseki<span>MOS</span></a>
+    <nav class="glavni" aria-label="Glavna navigacija"><ul id="meni"></ul></nav>
+    <a class="predst-gumb" href="#predstavitev">Predstavitev <span class="n" id="st-izbranih">0</span></a>
+  </div>
+</header>
+
+<main class="wrap" id="vsebina"></main>
+
+<footer class="noga-strani"><div class="wrap">
+  Podatki: Policija (prometne nesreče 1. 1. 2014 – 31. 10. 2025), DRSI (štetje prometa PLDP), SURS (prebivalstvo), Eurostat GISCO (meje regij NUTS 3). Projekt pri predmetu Modeli in odločitveni sistemi.
+</div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
+<script>
+const P = {"strani": {"opisna": [{"id": "cas", "naslov": "Nesreče skozi čas", "opis": "Število nesreč in posledic po letih, mesecih, dnevih in urah.", "grafi": ["g001", "g002", "g003", "g004"]}, {"id": "promet", "naslov": "Promet", "opis": "Prevoženi kilometri na državnih cestah in tveganje na kilometer po skupinah cest.", "grafi": ["g005", "g006", "g007"]}, {"id": "okoliscine", "naslov": "Okoliščine nesreč", "opis": "Tipi in vzroki nesreč, vreme in stanje vozišča.", "grafi": ["g028", "g029", "g030", "g031", "g032"]}, {"id": "udelezenci", "naslov": "Udeleženci in vozniki", "opis": "Starost, spol in vozilo voznikov, alkohol, poškodbe in vozniki začetniki.", "grafi": ["g046", "g047", "g048", "g050", "g051", "g052", "g053", "g054", "g055", "g061"]}], "analiza": [{"id": "odseki", "naslov": "Nevarni odseki", "opis": "Kateri odseki imajo več nesreč, kot bi jih pričakovali glede na promet, dolžino in kategorijo ceste (empirična Bayesova ocena).", "grafi": ["g008", "g009", "g010", "g011", "g012", "g013", "g014", "g015", "g016"]}, {"id": "gruce", "naslov": "Gruče odsekov", "opis": "Odseki, razvrščeni v štiri skupine po prometu, dolžini in vrstah nesreč (K-means, Wardova metoda, PCA).", "grafi": ["g033", "g034", "g035", "g036", "g037", "g038", "g040", "g039"]}, {"id": "regije", "naslov": "Regije", "opis": "Primerjava 12 statističnih regij na prebivalca, na prevožene kilometre, po gručah in po voznikih.", "grafi": ["g017", "g018", "g019", "g020", "g021", "g022", "g042", "g043", "g044", "g045", "g062", "g063"]}, {"id": "vozniki", "naslov": "Vozniki in tveganje", "opis": "Kateri vozniki povzročajo nesreče in kdaj so posledice najhujše.", "grafi": ["g049", "g056", "g057", "g058", "g059", "g060"]}, {"id": "primerjava", "naslov": "Primerjava z obstoječimi analizami", "opis": "Naše številke ob poročilih AVP in SURS, medijih in znanstvenem članku.", "grafi": ["g023", "g024", "g064"]}, {"id": "hipoteze", "naslov": "Hipoteze in statistični testi", "opis": "Dvanajst hipotez, izbrani testi in odločitve.", "grafi": ["g025", "g026", "g027"]}], "podatki": [{"id": "regije-meje", "naslov": "Meje statističnih regij", "opis": "", "grafi": ["g041"]}]}, "pregled": ["g001", "g007", "g017"], "grafi": {"g001": {"id": "g001", "avtor": "Gusel", "vrsta": "plotly", "datoteka": "grafi/g001.json", "html": "", "naslov": "Nesreč je vse več: 2024 je bilo rekordno, 2025 pa je do oktobra še nekoliko višje", "ref": "zvezek Gusel, razdelek 2.2", "opis": "", "podnaslov": "Vse nesreče v Sloveniji. Januar do oktober: 16.986 v letu 2024 in 17.186 v letu 2025.", "spremenljivke": 1, "visina": 460, "okvirjev": 0}, "g002": {"id": "g002", "avtor": "Gusel", "vrsta": "plotly", "datoteka": "grafi/g002.json", "html": "", "naslov": "Umrlih in lažje poškodovanih je manj, hudo poškodovanih pa ne", "ref": "zvezek Gusel, razdelek 2.2", "opis": "", "podnaslov": "Število oseb v vseh nesrečah. Prazna pika je leto 2025, ki je nepopolno (do 31. oktobra). Vsak graf ima svojo lestvico.", "spremenljivke": 1, "visina": 420, "okvirjev": 0}, "g003": {"id": "g003", "avtor": "Gusel", "vrsta": "plotly", "datoteka": "grafi/g003.json", "html": "", "naslov": "Nesreč je največ od maja do oktobra, vzorec pa je pretrgala epidemija", "ref": "zvezek Gusel, razdelek 2.2", "opis": "", "podnaslov": "Število nesreč po mesecih. Prazna polja so meseci brez podatkov (november in december 2025).", "spremenljivke": 2, "visina": 500, "okvirjev": 0}, "g004": {"id": "g004", "avtor": "Gusel", "vrsta": "plotly", "datoteka": "grafi/g004.json", "html": "", "naslov": "Največ nesreč se zgodi ob delavnikih med 14. in 16. uro", "ref": "zvezek Gusel, razdelek 2.2", "opis": "", "podnaslov": "Število vseh nesreč po dnevu v tednu in uri, 2014 do 2025.", "spremenljivke": 2, "visina": 420, "okvirjev": 0}, "g005": {"id": "g005", "avtor": "Gusel", "vrsta": "plotly", "datoteka": "grafi/g005.json", "html": "", "naslov": "Promet je med letoma 2014 in 2024 zrasel za 23 %, leta 2020 pa je padel za 21 %", "ref": "zvezek Gusel, razdelek 2.3", "opis": "", "podnaslov": "Prevoženi kilometri na državnih cestah. Več kot polovica prometa poteka po avtocestah in hitrih cestah, delež turističnih cest je pod 1 %.", "spremenljivke": 2, "visina": 460, "okvirjev": 0}, "g006": {"id": "g006", "avtor": "Gusel", "vrsta": "plotly", "datoteka": "grafi/g006.json", "html": "", "naslov": "Promet raste, nesreče z njim, umrlih pa je precej manj", "ref": "zvezek Gusel, razdelek 2.3", "opis": "", "podnaslov": "Državne ceste, indeks 2014 = 100. Leto 2025 je izpuščeno, ker je nepopolno.", "spremenljivke": 2, "visina": 460, "okvirjev": 0}, "g007": {"id": "g007", "avtor": "Gusel", "vrsta": "plotly", "datoteka": "grafi/g007.json", "html": "", "naslov": "Na turističnih cestah je tveganje na kilometer najvišje, na avtocestah najnižje", "ref": "zvezek Gusel, razdelek 2.3", "opis": "", "podnaslov": "Državne ceste. Pri letu 2025 je upoštevan samo pokriti del leta. Promet na turističnih cestah je večinoma ocenjen ali občasno štet.", "spremenljivke": 2, "visina": 460, "okvirjev": 0}, "g008": {"id": "g008", "avtor": "Gusel", "vrsta": "plotly", "datoteka": "grafi/g008.json", "html": "", "naslov": "Več prometa pomeni več nesreč na kilometer, vendar ne enako v vseh skupinah cest", "ref": "zvezek Gusel, razdelek 2.3", "opis": "", "podnaslov": "Vsaka pika je odsek v izbranem letu, velikost pomeni število hudih in smrtnih nesreč. Odseki brez nesreč niso prikazani. Leto izberi z drsnikom.", "spremenljivke": 3, "visina": 720, "okvirjev": 12}, "g009": {"id": "g009", "avtor": "Gusel", "vrsta": "plotly", "datoteka": "grafi/g009.json", "html": "", "naslov": "Odseki nad črto imajo več nesreč, kot bi jih pričakovali", "ref": "zvezek Gusel, razdelek 2.4", "opis": "", "podnaslov": "Vsak krog je odsek, 2014 do 2025. Velikost kroga pomeni število hudih in smrtnih nesreč. Obe osi sta logaritemski, odseki brez nesreč niso prikazani.", "spremenljivke": 3, "visina": 600, "okvirjev": 0}, "g010": {"id": "g010", "avtor": "Gusel", "vrsta": "plotly", "datoteka": "grafi/g010.json", "html": "", "naslov": "20 odsekov z največjim presežkom nesreč", "ref": "zvezek Gusel, razdelek 2.4", "opis": "", "podnaslov": "Številka desno pove, koliko nesreč na leto je več od pričakovanih za tak promet, dolžino in kategorijo ceste.", "spremenljivke": 2, "visina": 720, "okvirjev": 0}, "g011": {"id": "g011", "avtor": "Gusel", "vrsta": "plotly", "datoteka": "grafi/g011.json", "html": "", "naslov": "Nesreče na 12 najnevarnejših odsekih skozi leta", "ref": "zvezek Gusel, razdelek 2.4", "opis": "", "podnaslov": "Vsi grafi imajo isto lestvico. Leto 2025 je nepopolno (do 31. oktobra).", "spremenljivke": 2, "visina": 620, "okvirjev": 0}, "g012": {"id": "g012", "avtor": "Gusel", "vrsta": "plotly", "datoteka": "grafi/g012.json", "html": "", "naslov": "Promet na istih odsekih skozi leta", "ref": "zvezek Gusel, razdelek 2.4", "opis": "", "podnaslov": "Povprečni letni dnevni promet (PLDP). Vsak graf ima svojo lestvico, ker se promet med odseki močno razlikuje.", "spremenljivke": 2, "visina": 620, "okvirjev": 0}, "g013": {"id": "g013", "avtor": "Gusel", "vrsta": "plotly", "datoteka": "grafi/g013.json", "html": "", "naslov": "Največ hudih in smrtnih nesreč je na dolgih glavnih in regionalnih cestah", "ref": "zvezek Gusel, razdelek 2.4", "opis": "", "podnaslov": "15 odsekov z največ nesrečami s hudo poškodbo ali smrtjo. To je absolutno število, ki ni prilagojeno prometu in dolžini.", "spremenljivke": 2, "visina": 560, "okvirjev": 0}, "g014": {"id": "g014", "avtor": "Gusel", "vrsta": "plotly", "datoteka": "grafi/g014.json", "html": "", "naslov": "Kje so nesreče in kje jih je več od pričakovanih", "ref": "zvezek Gusel, razdelek 2.4", "opis": "", "podnaslov": "Velikost pravokotnika pomeni število nesreč, barva pa indeks tveganja: rdeča več in modra manj od pričakovanih. S klikom se premakneš v skupino ali cesto.", "spremenljivke": 3, "visina": 680, "okvirjev": 0}, "g015": {"id": "g015", "avtor": "Gusel", "vrsta": "map", "datoteka": "grafi/g015.png", "html": "grafi/g015.html", "naslov": "Odseki po indeksu tveganja, 20 najnevarnejših, smrtne nesreče in gostota", "ref": "zvezek Gusel, razdelek 2.5", "opis": "", "podnaslov": "", "spremenljivke": 3, "visina": 460, "okvirjev": 0}, "g016": {"id": "g016", "avtor": "Gusel", "vrsta": "map", "datoteka": "grafi/g016.png", "html": "grafi/g016.html", "naslov": "Gostota nesreč po letih", "ref": "zvezek Gusel, razdelek 2.5", "opis": "", "podnaslov": "", "spremenljivke": 3, "visina": 460, "okvirjev": 0}, "g017": {"id": "g017", "avtor": "Gusel", "vrsta": "plotly", "datoteka": "grafi/g017.json", "html": "", "naslov": "Na prebivalca največ umrlih v regiji Primorsko-notranjska (7,4 na 100.000), najmanj v regiji Osrednjeslovenska (3,0)", "ref": "zvezek Gusel, razdelek 2.7", "opis": "Na prebivalca je največ umrlih v primorsko-notranjski (7,4 na 100.000 prebivalcev na leto), goriški (6,8) in obalno-kraški regiji (5,9), najmanj pa v osrednjeslovenski (3,0), posavski (3,6) in pomurski regiji (3,9). Slovensko povprečje je 4,5.", "podnaslov": "Povprečje let 2014 do 2024, vse nesreče. Kazalnik izberi v meniju.", "spremenljivke": 3, "visina": 620, "okvirjev": 0}, "g018": {"id": "g018", "avtor": "Gusel", "vrsta": "plotly", "datoteka": "grafi/g018.json", "html": "", "naslov": "Hudih in smrtnih nesreč na prebivalca je manj v 7 od 12 regij, najbolj v regiji Zasavska (-30 %)", "ref": "zvezek Gusel, razdelek 2.7", "opis": "Hudih in smrtnih nesreč na prebivalca je med obdobjema 2014–2016 in 2022–2024 manj v 7 od 12 regij, najbolj v zasavski (−30 %), savinjski (−24 %) in pomurski regiji (−20 %). Največje poslabšanje je v goriški (+18 %, s 5,4 na 6,4 na 10.000 prebivalcev) in podravski regiji (+13 %).", "podnaslov": "Primerjava povprečij 2014–2016 in 2022–2024. Modra puščica pomeni izboljšanje, rdeča poslabšanje. Regije so urejene po spremembi hudih in smrtnih nesreč.", "spremenljivke": 2, "visina": 560, "okvirjev": 0}, "g019": {"id": "g019", "avtor": "Gusel", "vrsta": "plotly", "datoteka": "grafi/g019.json", "html": "", "naslov": "Največ nesreč na prebivalca je imela do leta 2021 podravska, od leta 2022 pa obalno-kraška regija. Najmanj jih je bilo leta 2020", "ref": "zvezek Gusel, razdelek 2.7", "opis": "Do leta 2021 je imela največ nesreč na prebivalca skoraj vsako leto podravska regija (okoli 10,5 na 1.000), od leta 2022 pa obalno-kraška, kjer se je stopnja dvignila na 14,1 leta 2023. Leta 2020 je bilo nesreč v vseh regijah manj (6,9 na 1.000 za vso Slovenijo, sicer 8,3 do 9,4), kar je posledica omejitev gibanja med epidemijo.", "podnaslov": "Vse nesreče na 1.000 prebivalcev po letih. Leto izberi z drsnikom ali zaženi animacijo.", "spremenljivke": 3, "visina": 620, "okvirjev": 11}, "g020": {"id": "g020", "avtor": "Gusel", "vrsta": "plotly", "datoteka": "grafi/g020.json", "html": "", "naslov": "Regija z veliko nesreč na prebivalca nima nujno nevarnejših državnih cest", "ref": "zvezek Gusel, razdelek 2.7", "opis": "Obe meri dasta skoraj obraten vrstni red (Spearman −0,50). Koroška ima na državnih cestah največ nesreč na milijon prevoženih kilometrov (0,75, povprečje Slovenije je 0,41), na prebivalca pa malo (6,4 na 1.000). Nima avtocest, promet pa poteka po glavnih in regionalnih cestah skozi naselja.", "podnaslov": "Pikčasti črti sta povprečji Slovenije. Desno so regije z več nesrečami na prebivalca, zgoraj z več nesrečami na prevožene kilometre. Povprečje 2014–2024.", "spremenljivke": 3, "visina": 620, "okvirjev": 0}, "g021": {"id": "g021", "avtor": "Gusel", "vrsta": "plotly", "datoteka": "grafi/g021.json", "html": "", "naslov": "Kjer je več prometa po avtocestah, je delež hudih nesreč nižji (Spearman -0,60)", "ref": "zvezek Gusel, razdelek 2.7", "opis": "Delež hudih in smrtnih med vsemi nesrečami je najvišji v goriški (7,7 %), koroški (6,2 %) in posavski regiji (6,0 %), najnižji v podravski (3,0 %) in osrednjeslovenski regiji (4,3 %). Povprečje Slovenije je 4,8 %.", "podnaslov": "Povprečje 2014–2024. Pikčasta črta je povprečje Slovenije.", "spremenljivke": 3, "visina": 560, "okvirjev": 0}, "g022": {"id": "g022", "avtor": "Gusel", "vrsta": "map", "datoteka": "grafi/g022.png", "html": "grafi/g022.html", "naslov": "Trije najnevarnejši odseki v vsaki regiji", "ref": "zvezek Gusel, razdelek 2.7", "opis": "Največji del dolžine državnih cest z indeksom nad 1 ima podravska regija (66 %), sledita koroška (61 %) in gorenjska (54 %), najmanjšega primorsko-notranjska (14 %) in zasavska (22 %).", "podnaslov": "", "spremenljivke": 3, "visina": 460, "okvirjev": 0}, "g023": {"id": "g023", "avtor": "Gusel", "vrsta": "plotly", "datoteka": "grafi/g023.json", "html": "", "naslov": "Naši podatki se ujemajo z uradnimi: umrli v letu 2024 so enaki kot pri AVP v 12 od 12 regij", "ref": "zvezek Gusel, razdelek 2.7", "opis": "Naši podatki se z uradnimi dobro ujemajo. Umrli v letu 2024 so enaki kot pri AVP v vseh 12 regijah (skupaj 68). Za obdobja od januarja do novembra 2021, 2022 in 2023 se ujemajo tudi seštevki za vso Slovenijo (111 proti 111, 82 proti 83 in 75 proti 76), po regijah pa nam manjka 3 do 5 umrlih.", "podnaslov": "Pika na pikčasti črti pomeni popolno ujemanje. Levo umrli po regijah (AVP), desno število nesreč (SURS za leto 2014 in AVP za Podravsko).", "spremenljivke": 3, "visina": 560, "okvirjev": 0}, "g024": {"id": "g024", "avtor": "Gusel", "vrsta": "plotly", "datoteka": "grafi/g024.json", "html": "", "naslov": "Na glavnih in regionalnih cestah je hudih nesreč na prevožen kilometer 5,7- do 6,3-krat več kot na avtocestah", "ref": "zvezek Gusel, razdelek 2.8", "opis": "Avtoceste so varnejše (potrjeno). Hudih in smrtnih nesreč na prevožene kilometre je na glavnih cestah 5,7-krat, na regionalnih 6,3-krat in na turističnih 14-krat več kot na avtocestah in hitrih cestah. To se ujema z oceno AMZS, da so avtoceste tudi do 10-krat varnejše. Cesta čez Gorjance (potrjeno).", "podnaslov": "Državne ceste, 2014 do 2024. AMZS je leta 2014 ocenila, da so avtoceste in hitre ceste tudi do 10-krat varnejše.", "spremenljivke": 2, "visina": 400, "okvirjev": 0}, "g025": {"id": "g025", "avtor": "Gusel", "vrsta": "plotly", "datoteka": "grafi/g025.json", "html": "", "naslov": "H1: stopnje smrtnih nesreč se med regijami razlikujejo, 4 od 12 regij odstopa od povprečja Slovenije", "ref": "zvezek Gusel, razdelek 2.9", "opis": "", "podnaslov": "Pika je stopnja v letih 2014 do 2024, črta 95-odstotni interval zaupanja. Kjer interval ne seka pikčaste črte, se regija razlikuje od povprečja.", "spremenljivke": 2, "visina": 560, "okvirjev": 0}, "g026": {"id": "g026", "avtor": "Gusel", "vrsta": "plotly", "datoteka": "grafi/g026.json", "html": "", "naslov": "H2: resnost nesreč je odvisna od regije, vendar je povezanost šibka (Cramérjev V = 0,06)", "ref": "zvezek Gusel, razdelek 2.9", "opis": "", "podnaslov": "Odmik opazovanega števila nesreč od števila, ki bi ga pričakovali, če resnost ne bi bila odvisna od regije. Rdeče je več, modro manj od pričakovanega.", "spremenljivke": 3, "visina": 600, "okvirjev": 0}, "g027": {"id": "g027", "avtor": "Gusel", "vrsta": "plotly", "datoteka": "grafi/g027.json", "html": "", "naslov": "H4 in H5: kako verjetna sta izmerjena koeficienta, če povezave ni", "ref": "zvezek Gusel, razdelek 2.9", "opis": "", "podnaslov": "Siva porazdelitev kaže koeficiente pri 99.999 naključnih premešanjih regij. Rdeča črta je izmerjena vrednost, pikčasta njena zrcalna slika (dvostranski test).", "spremenljivke": 2, "visina": 480, "okvirjev": 0}, "g028": {"id": "g028", "avtor": "Vollmeier", "vrsta": "png", "datoteka": "grafi/g028.png", "html": "", "naslov": "Porazdelitev prometnih nesreč glede na tip", "ref": "zvezek Vollmeier, graf 1", "opis": "V obdobju 2014–2025 je bilo na analiziranih državnih cestah zabeleženih 69.746 prometnih nesreč. Najpogostejši tip nesreče je bilo naletno trčenje (12.669 nesreč), sledita bočno trčenje (11.656) in trčenje v objekt (10.765). Ti trije tipi skupaj predstavljajo 50,31 % vseh analiziranih prometnih nesreč.", "podnaslov": "", "spremenljivke": 1, "visina": 460, "okvirjev": 0}, "g029": {"id": "g029", "avtor": "Vollmeier", "vrsta": "png", "datoteka": "grafi/g029.png", "html": "", "naslov": "Najpogostejši vzroki prometnih nesreč", "ref": "zvezek Vollmeier, graf 2", "opis": "V obdobju 2014–2025 je bilo na analiziranih državnih cestah zabeleženih 69.746 prometnih nesreč. Najpogostejši evidentirani vzrok je bila neprilagojena hitrost (16.749 nesreč), sledita nepravilna stran oziroma smer vožnje (14.512) in neustrezna varnostna razdalja (10.769).", "podnaslov": "", "spremenljivke": 1, "visina": 460, "okvirjev": 0}, "g030": {"id": "g030", "avtor": "Vollmeier", "vrsta": "png", "datoteka": "grafi/g030.png", "html": "", "naslov": "Primerjava tipov prometnih nesreč med skupinami cest", "ref": "zvezek Vollmeier, graf 3", "opis": "Na avtocestah in hitrih cestah prevladujejo naletna trčenja (27,52 %), medtem ko je njihov delež na regionalnih cestah precej nižji (12,37 %). Čelna trčenja so pogostejša na regionalnih cestah (11,58 %) kot na avtocestah in hitrih cestah (2,96 %), kar je lahko povezano z ločenimi smernimi vozišči na avtocestah.", "podnaslov": "", "spremenljivke": 2, "visina": 460, "okvirjev": 0}, "g031": {"id": "g031", "avtor": "Vollmeier", "vrsta": "png", "datoteka": "grafi/g031.png", "html": "", "naslov": "Vremenske okoliščine in stanje vozišča po skupinah cest", "ref": "zvezek Vollmeier, graf 4", "opis": "Največji delež prometnih nesreč je bil v vseh skupinah cest zabeležen ob jasnem vremenu (52,24–60,75 %) in na suhem vozišču (66,10–71,10 %). Na avtocestah in hitrih cestah je bil delež nesreč v deževnem vremenu 13,82 %, na regionalnih cestah pa 9,97 %.", "podnaslov": "", "spremenljivke": 2, "visina": 460, "okvirjev": 0}, "g032": {"id": "g032", "avtor": "Vollmeier", "vrsta": "png", "datoteka": "grafi/g032.png", "html": "", "naslov": "Spreminjanje deleža nesreč zaradi neprilagojene hitrosti skozi leta", "ref": "zvezek Vollmeier, graf 5", "opis": "Med letoma 2014 in 2024 se je delež prometnih nesreč zaradi neprilagojene hitrosti na avtocestah in hitrih cestah zmanjšal s 30,40 % na 24,49 % (−5,91 odstotne točke), na glavnih cestah pa s 24,18 % na 20,26 % (−3,92 odstotne točke).", "podnaslov": "", "spremenljivke": 2, "visina": 460, "okvirjev": 0}, "g033": {"id": "g033", "avtor": "Vollmeier", "vrsta": "png", "datoteka": "grafi/g033.png", "html": "", "naslov": "Izbira števila gruč cestnih odsekov (1. del)", "ref": "zvezek Vollmeier, graf 6", "opis": "Pri analizi 746 cestnih odsekov z 11 lastnostmi smo najvišji silhuetni koeficient (0,193) dosegli pri dveh gručah, pri štirih pa je znašal 0,148. Nizke vrednosti kažejo, da se gruče med seboj precej prekrivajo in da cestni odseki niso jasno razdeljeni v ločene skupine.", "podnaslov": "", "spremenljivke": 2, "visina": 460, "okvirjev": 0}, "g034": {"id": "g034", "avtor": "Vollmeier", "vrsta": "png", "datoteka": "grafi/g034.png", "html": "", "naslov": "Izbira števila gruč cestnih odsekov (2. del)", "ref": "zvezek Vollmeier, graf 6", "opis": "Pri analizi 746 cestnih odsekov z 11 lastnostmi smo najvišji silhuetni koeficient (0,193) dosegli pri dveh gručah, pri štirih pa je znašal 0,148. Nizke vrednosti kažejo, da se gruče med seboj precej prekrivajo in da cestni odseki niso jasno razdeljeni v ločene skupine.", "podnaslov": "", "spremenljivke": 2, "visina": 460, "okvirjev": 0}, "g035": {"id": "g035", "avtor": "Vollmeier", "vrsta": "png", "datoteka": "grafi/g035.png", "html": "", "naslov": "Hierarhično gručenje cestnih odsekov (Wardov dendrogram)", "ref": "zvezek Vollmeier, graf 7", "opis": "Z Wardovo metodo smo 746 cestnih odsekov na podlagi 11 standardiziranih lastnosti razdelili v štiri gruče, ki vsebujejo 267, 125, 61 in 293 odsekov. Dendrogram prikazuje postopno združevanje podobnih odsekov, pri čemer višina povezav ponazarja razlike med skupinami.", "podnaslov": "", "spremenljivke": 3, "visina": 460, "okvirjev": 0}, "g036": {"id": "g036", "avtor": "Vollmeier", "vrsta": "png", "datoteka": "grafi/g036.png", "html": "", "naslov": "Primerjava značilnosti gruč cestnih odsekov", "ref": "zvezek Vollmeier, graf 8", "opis": "", "podnaslov": "", "spremenljivke": 3, "visina": 460, "okvirjev": 0}, "g037": {"id": "g037", "avtor": "Vollmeier", "vrsta": "png", "datoteka": "grafi/g037.png", "html": "", "naslov": "Prikaz gruč cestnih odsekov z metodo PCA", "ref": "zvezek Vollmeier, graf 9", "opis": "Z metodo PCA smo 11 standardiziranih lastnosti 746 cestnih odsekov zmanjšali na dve glavni komponenti, ki skupaj pojasnita 47,73 % variance podatkov (prva 31,61 %, druga 16,12 %).", "podnaslov": "", "spremenljivke": 3, "visina": 460, "okvirjev": 0}, "g038": {"id": "g038", "avtor": "Vollmeier", "vrsta": "png", "datoteka": "grafi/g038.png", "html": "", "naslov": "Primerjava gruč z uradnimi skupinami cest", "ref": "zvezek Vollmeier, graf 10", "opis": "Primerjava je pokazala, da se gruče cestnih odsekov z uradnimi skupinami cest ujemajo le delno (ARI = 0,192), čeprav med njima obstaja statistično značilna povezanost (Cramerjev V = 0,476; p < 0,001).", "podnaslov": "", "spremenljivke": 2, "visina": 460, "okvirjev": 0}, "g039": {"id": "g039", "avtor": "Vollmeier", "vrsta": "map", "datoteka": "grafi/g039.png", "html": "grafi/g039.html", "naslov": "Interaktivni zemljevid gruč cestnih odsekov", "ref": "zvezek Vollmeier, graf 11", "opis": "Na interaktivnem zemljevidu smo prikazali 744 od skupno 746 analiziranih cestnih odsekov, saj za dva odseka nismo imeli ustreznih geografskih podatkov. Manj prometni in daljši odseki so razporejeni po večjem delu Slovenije, medtem ko se prometno obremenjeni odseki pogosteje pojavljajo na pomembnejših prometnih povezavah.", "podnaslov": "", "spremenljivke": 3, "visina": 460, "okvirjev": 0}, "g040": {"id": "g040", "avtor": "Vollmeier", "vrsta": "plotly", "datoteka": "grafi/g040.json", "html": "", "naslov": "Povezava med skupino ceste, tipom nesreče, vremenom in posledicami", "ref": "zvezek Vollmeier, graf 12", "opis": "V obdobju 2014–2024 smo analizirali 64.282 prometnih nesreč, od katerih jih je 3.858 (6,00 %) imelo hude ali smrtne posledice. Med kombinacijami z največ takšnimi nesrečami izstopajo regionalne ceste v jasnem vremenu, predvsem čelna trčenja (322 nesreč) in bočna trčenja (306 nesreč).", "podnaslov": "", "spremenljivke": 3, "visina": 750, "okvirjev": 0}, "g041": {"id": "g041", "avtor": "Vollmeier", "vrsta": "png", "datoteka": "grafi/g041.png", "html": "", "naslov": "Pridobivanje statističnih regij Slovenije", "ref": "zvezek Vollmeier, regije", "opis": "Pridobil sem geografske meje vseh 12 statističnih regij Slovenije iz zbirke Eurostat GISCO in jih povezal s koordinatami prometnih nesreč. Na podlagi lokacij nesreč sem določil prevladujočo statistično regijo posameznega cestnega odseka.", "podnaslov": "", "spremenljivke": 1, "visina": 460, "okvirjev": 0}, "g042": {"id": "g042", "avtor": "Vollmeier", "vrsta": "png", "datoteka": "grafi/g042.png", "html": "", "naslov": "Porazdelitev štirih gruč cestnih odsekov po statističnih regijah", "ref": "zvezek Vollmeier, regije", "opis": "S toplotno karto sem primerjal porazdelitev štirih gruč med 12 statističnimi regijami Slovenije na podlagi 745 cestnih odsekov. Ugotovil sem, da v večini regij prevladujejo manj prometni in daljši odseki, njihov največji delež pa je v Jugovzhodni Sloveniji (55,3 %).", "podnaslov": "", "spremenljivke": 2, "visina": 460, "okvirjev": 0}, "g043": {"id": "g043", "avtor": "Vollmeier", "vrsta": "png", "datoteka": "grafi/g043.png", "html": "", "naslov": "Primerjava indeksa tveganja po statističnih regijah in gručah", "ref": "zvezek Vollmeier, regije", "opis": "S toplotno karto sem primerjal povprečni indeks tveganja cestnih odsekov med 12 statističnimi regijami Slovenije in štirimi gručami K-means.", "podnaslov": "", "spremenljivke": 3, "visina": 460, "okvirjev": 0}, "g044": {"id": "g044", "avtor": "Vollmeier", "vrsta": "plotly", "datoteka": "grafi/g044.json", "html": "", "naslov": "Primerjava tipov prometnih nesreč po statističnih regijah in gručah", "ref": "zvezek Vollmeier, regije 4", "opis": "Z interaktivno toplotno karto sem primerjal deleže tipov prometnih nesreč med statističnimi regijami in štirimi gručami cestnih odsekov za obdobje 2014–2024.", "podnaslov": "Delež nesreč: NALETNO TRČENJE", "spremenljivke": 3, "visina": 620, "okvirjev": 0}, "g045": {"id": "g045", "avtor": "Vollmeier", "vrsta": "plotly", "datoteka": "grafi/g045.json", "html": "", "naslov": "Spreminjanje deleža nesreč zaradi neprilagojene hitrosti po statističnih regijah in gručah", "ref": "zvezek Vollmeier, regije 5", "opis": "Z interaktivno toplotno karto sem analiziral spreminjanje deleža prometnih nesreč zaradi neprilagojene hitrosti po statističnih regijah in štirih gručah cestnih odsekov v obdobju 2014–2024.", "podnaslov": "", "spremenljivke": 3, "visina": 680, "okvirjev": 0}, "g046": {"id": "g046", "avtor": "Labas", "vrsta": "plotly", "datoteka": "grafi/g046.json", "html": "", "naslov": "Porazdelitev voznikov po starostnih skupinah in spolu", "ref": "zvezek Labas, graf 1", "opis": "Od skupno 320.334 evidentiranih voznikov po filtriranju ostane 319.553 voznikov (izločenih je bilo 781 vrstic brez znanega spola ali s starostjo zunaj razpona 15 do 95 let), med katerimi je 70,7 % moških (225.864) in 29,3 % žensk (93.689).", "podnaslov": "Med 319.553 vozniki v nesrečah je 70,7 % moških, največ v starosti 35 do 44 let Vozniki, udeleženi v nesrečah, 2014 do 2025", "spremenljivke": 2, "visina": 450, "okvirjev": 0}, "g047": {"id": "g047", "avtor": "Labas", "vrsta": "plotly", "datoteka": "grafi/g047.json", "html": "", "naslov": "Število udeleženih voznikov glede na vrsto vozila", "ref": "zvezek Labas, graf 2", "opis": "Med udeleženimi vozniki močno prevladujejo vozniki osebnih avtomobilov z 265.830 udeleženci (83,2 % vseh voznikov). Sledijo vozniki tovornih vozil, kombiniranih vozil in motornih koles, medtem ko preostale manj pogoste kategorije, združene v skupino DRUGO, skupaj obsegajo 4.323 voznikov (1,4 %).", "podnaslov": "Osebni avtomobili predstavljajo 83,2 % vseh udeleženih voznikov (265.830) Število voznikov po vrsti vozila", "spremenljivke": 1, "visina": 420, "okvirjev": 0}, "g048": {"id": "g048", "avtor": "Labas", "vrsta": "plotly", "datoteka": "grafi/g048.json", "html": "", "naslov": "Delež moških voznikov po vrsti vozila", "ref": "zvezek Labas, graf 3", "opis": "Spolna sestava voznikov v nesrečah se močno razlikuje glede na vrsto vozila: pri osebnih avtomobilih je moških 65,7 %, pri motornih kolesih 94,4 %, pri tovornih vozilih, kombiniranih vozilih, avtobusih in traktorjih pa delež moških prav tako presega 90 %.", "podnaslov": "Pri motornih kolesih je 94,4 % voznikov moških, pri osebnih avtomobilih pa 65,7 % Delež moških (%) po vrsti vozila (vozila z vsaj 1.000 vozniki)", "spremenljivke": 2, "visina": 420, "okvirjev": 0}, "g049": {"id": "g049", "avtor": "Labas", "vrsta": "plotly", "datoteka": "grafi/g049.json", "html": "", "naslov": "Delež povzročiteljev nesreč po starosti in spolu", "ref": "zvezek Labas, graf 4", "opis": "Delež povzročiteljev med udeleženimi vozniki sledi izraziti obliki črke U: visok je pri mladih (63,9 % pri moških in 57,3 % pri ženskah v starosti 18 do 24 let), doseže minimum v srednjih letih (35 do 44 let: 48,4 % pri moških in 39,8 % pri ženskah) ter ponovno močno naraste pri starejših.", "podnaslov": "Delež povzročiteljev ima obliko črke U: najnižji je pri 35–44 letih, najvišji pri 75+ Delež povzročiteljev (%) med vozniki v nesrečah", "spremenljivke": 3, "visina": 340, "okvirjev": 0}, "g050": {"id": "g050", "avtor": "Labas", "vrsta": "plotly", "datoteka": "grafi/g050.json", "html": "", "naslov": "Delež hudih poškodb ali smrti ter vpliv vrste vozila (1. del)", "ref": "zvezek Labas, graf 5", "opis": "Skupni delež hudo poškodovanih ali umrlih med vsemi vozniki znaša 1,7 % (pri motornih kolesih kar 23,9 %), na prvi toplotni karti (vsa vozila) pa izrazito izstopajo moški od 15 do 17 let z 9,7 %, ker ta skupina vozi predvsem mopede in motorna kolesa.", "podnaslov": "Pri vseh vozilih izstopajo mladoletni moški (9,7 %) zaradi vožnje mopedov in motorjev Delež voznikov s hudo poškodbo ali smrtjo (%), vsa vozila", "spremenljivke": 2, "visina": 340, "okvirjev": 0}, "g051": {"id": "g051", "avtor": "Labas", "vrsta": "plotly", "datoteka": "grafi/g051.json", "html": "", "naslov": "Delež hudih poškodb ali smrti ter vpliv vrste vozila (2. del)", "ref": "zvezek Labas, graf 5", "opis": "Skupni delež hudo poškodovanih ali umrlih med vsemi vozniki znaša 1,7 % (pri motornih kolesih kar 23,9 %), na prvi toplotni karti (vsa vozila) pa izrazito izstopajo moški od 15 do 17 let z 9,7 %, ker ta skupina vozi predvsem mopede in motorna kolesa.", "podnaslov": "Pri osebnih avtomobilih je delež hudih posledic najnižji pri 35–44 letih (0,6 %) in najvišji pri 75+ (1,7 %) Delež voznikov s hudo poškodbo ali smrtjo (%), samo osebni avtomobili", "spremenljivke": 2, "visina": 340, "okvirjev": 0}, "g052": {"id": "g052", "avtor": "Labas", "vrsta": "plotly", "datoteka": "grafi/g052.json", "html": "", "naslov": "Delež pozitivnih alkotestov po starosti in spolu", "ref": "zvezek Labas, graf 6", "opis": "Delež voznikov s pozitivnim alkotestom je pri moških v povprečju 8,2 %, kar je približno trikrat več kot pri ženskah (2,7 %), med 18. in 74. letom starosti pa se pri moških malo spreminja (giblje se med 7,3 % in 9,1 %). Skozi opazovana leta je skupni delež stabilen med 6,2 % in 7,6 %.", "podnaslov": "Delež pozitivnih alkotestov je pri moških (8,2 %) okoli trikrat višji kot pri ženskah (2,7 %) Delež voznikov s pozitivnim alkotestom (%) po starosti in spolu", "spremenljivke": 3, "visina": 340, "okvirjev": 0}, "g053": {"id": "g053", "avtor": "Labas", "vrsta": "plotly", "datoteka": "grafi/g053.json", "html": "", "naslov": "Najpogostejši vzroki prometnih nesreč pri povzročiteljih po starosti", "ref": "zvezek Labas, graf 7", "opis": "Analiza zajema samo 167.996 povzročiteljev nesreč, saj pri ostalih udeležencih vzrok nesreče ne opisuje njihovega ravnanja. Z naraščanjem starosti delež neprilagojene hitrosti močno pada – s 45,5 % pri 15 do 17 letih na le 7,2 % pri 75+ letih.", "podnaslov": "Z višjo starostjo neprilagojena hitrost pada (s 45,5 % na 7,2 %), premiki z vozilom pa rastejo (na 37,6 %) Delež vzrokov (%) znotraj vsake starostne skupine povzročiteljev", "spremenljivke": 2, "visina": 440, "okvirjev": 0}, "g054": {"id": "g054", "avtor": "Labas", "vrsta": "plotly", "datoteka": "grafi/g054.json", "html": "", "naslov": "Porazdelitev prometnih nesreč po urah dneva in starosti", "ref": "zvezek Labas, graf 8", "opis": "Ker se vsaka vrstica sešteje v 100 %, graf prikazuje obliko dneva posamezne skupine in ne njene velikosti: vrh nesreč pri skupini 18 do 24 let je popoldne ob 15. uri, pri starejših (75+ let) pa že dopoldne ob 10. uri.", "podnaslov": "Mladi (18–24 let) imajo vrh nesreč ob 15. uri in več nočnih nesreč (8,9 %), starejši (75+) pa dopoldne ob 10. uri Delež nesreč (%) po urah znotraj vsake starostne skupine", "spremenljivke": 2, "visina": 440, "okvirjev": 0}, "g055": {"id": "g055", "avtor": "Labas", "vrsta": "plotly", "datoteka": "grafi/g055.json", "html": "", "naslov": "Spreminjanje starostne sestave voznikov skozi leta (2014–2024)", "ref": "zvezek Labas, graf 9", "opis": "Med letoma 2014 in 2024 se je delež starostne skupine 25 do 34 let zmanjšal z 23,8 % na 18,7 %, medtem ko delež starejših voznikov raste: pri skupini 65 do 74 let s 6,1 % na 8,7 %, pri skupini 75+ pa s 3,5 % na 5,4 %.", "podnaslov": "Med letoma 2014 in 2024 delež voznikov 25–34 let pada (na 18,7 %), delež starejših nad 65 let pa raste Delež starostnih skupin med vozniki v nesrečah, 2014 do 2024", "spremenljivke": 2, "visina": 450, "okvirjev": 0}, "g056": {"id": "g056", "avtor": "Labas", "vrsta": "plotly", "datoteka": "grafi/g056.json", "html": "", "naslov": "Gručenje profilov voznikov (toplotna karta z-vrednosti in PCA prikaz) (1. del)", "ref": "zvezek Labas, graf 10", "opis": "Za gručenje 61 profilov smo izbrali k = 3 gruče, ker takrat koeficient silhuete doseže najvišjo vrednost (0,386, pri k = 2 je 0,326, pri k = 4 pa 0,340), prvi dve glavni komponenti pa pojasnita 66,2 % variance (45,1 % in 21,1 %).", "podnaslov": "Tri gruče profilov ločijo običajne voznike (36 profilov), tvegane nočne profile (16) in motoriste (9) Povprečne z-vrednosti po gručah profilov", "spremenljivke": 3, "visina": 360, "okvirjev": 0}, "g057": {"id": "g057", "avtor": "Labas", "vrsta": "plotly", "datoteka": "grafi/g057.json", "html": "", "naslov": "Gručenje profilov voznikov (toplotna karta z-vrednosti in PCA prikaz) (2. del)", "ref": "zvezek Labas, graf 10", "opis": "Za gručenje 61 profilov smo izbrali k = 3 gruče, ker takrat koeficient silhuete doseže najvišjo vrednost (0,386, pri k = 2 je 0,326, pri k = 4 pa 0,340), prvi dve glavni komponenti pa pojasnita 66,2 % variance (45,1 % in 21,1 %).", "podnaslov": "Prvi dve glavni komponenti pojasnita 66,2 % variance in jasno ločita profile motornih koles Vsak krog je profil voznikov, velikost pomeni število voznikov", "spremenljivke": 3, "visina": 560, "okvirjev": 0}, "g058": {"id": "g058", "avtor": "Labas", "vrsta": "plotly", "datoteka": "grafi/g058.json", "html": "", "naslov": "Povezava med starostjo, spolom, vlogo voznika in posledicami (1. del)", "ref": "zvezek Labas, graf 11", "opis": "V obdobju 2014–2025 smo analizirali 319.553 voznikov, od katerih jih je 5.335 (1,67 %) utrpelo hudo telesno poškodbo ali smrt. Interaktivni sončni izbruh pokaže, da kljub številčni prevladi osebnih avtomobilov v vseh starostnih skupinah po deležu hudih posledic močno izstopajo vozniki motornih koles (nad 20 %).", "podnaslov": "Osebni avtomobili prevladujejo po obsegu, temnejši izseki motornih koles pa izstopajo po hudih posledicah Klikni na izsek za povečavo: velikost pomeni število voznikov, barva delež hudih poškodb ali smrti (%)", "spremenljivke": 3, "visina": 650, "okvirjev": 0}, "g059": {"id": "g059", "avtor": "Labas", "vrsta": "plotly", "datoteka": "grafi/g059.json", "html": "", "naslov": "Povezava med starostjo, spolom, vlogo voznika in posledicami (2. del)", "ref": "zvezek Labas, graf 11", "opis": "V obdobju 2014–2025 smo analizirali 319.553 voznikov, od katerih jih je 5.335 (1,67 %) utrpelo hudo telesno poškodbo ali smrt. Interaktivni sončni izbruh pokaže, da kljub številčni prevladi osebnih avtomobilov v vseh starostnih skupinah po deležu hudih posledic močno izstopajo vozniki motornih koles (nad 20 %).", "podnaslov": "Med 319.553 vozniki večina rdečih poti do hudih posledic vodi prek moških in povzročiteljev nesreč Vsi vozniki (2014–2025): rdeče poti vodijo do hude poškodbe ali smrti", "spremenljivke": 3, "visina": 650, "okvirjev": 0}, "g060": {"id": "g060", "avtor": "Labas", "vrsta": "map", "datoteka": "grafi/g060.png", "html": "grafi/g060.html", "naslov": "Interaktivni zemljevid povzročiteljev nesreč po skupinah", "ref": "zvezek Labas, graf 12", "opis": "Zemljevid prikazuje tri izključujoče se plasti povzročiteljev z veljavnimi koordinatami: 26.135 točk za mlade povzročitelje (18–24 let), 10.421 točk za starejše povzročitelje (75+ let) in 17.561 točk za povzročitelje s pozitivnim alkotestom.", "podnaslov": "", "spremenljivke": 3, "visina": 460, "okvirjev": 0}, "g061": {"id": "g061", "avtor": "Labas", "vrsta": "plotly", "datoteka": "grafi/g061.json", "html": "", "naslov": "Zakonske omejitve in obveznosti pri vožnji – vozniki začetniki ter neuporaba varnostnega pasu ali čelade", "ref": "zvezek Labas, graf 13", "opis": "Ker javni podatki Policije ne vsebujejo kod omejitev z vozniškega dovoljenja (npr. očala), smo preučili zakonske omejitve glede vozniškega staža (< 2 leti) in obvezne uporabe varnostnega pasu oz. čelade: Vozniki začetniki (staž < 2 leti) so pričakovano skoncentrirani v starostnih skupinah 15–17 let (več kot 90 %) in 18–24 let (okoli polovice udeleženih voznikov), medtem ko v starejših skupinah predstavljajo le posamezne primere.", "podnaslov": "Neuporaba varnostnega pasu ali čelade je pogostejša pri moških in mlajših ter močno poveča delež hudih posledic Levo: neuporaba pasu/čelade po starosti in spolu; desno: delež hudih poškodb ali smrti ob uporabi vs. neuporabi", "spremenljivke": 2, "visina": 500, "okvirjev": 0}, "g062": {"id": "g062", "avtor": "Labas", "vrsta": "plotly", "datoteka": "grafi/g062.json", "html": "", "naslov": "Interaktivna toplotna karta značilnosti voznikov po 12 statističnih regijah in starostnih skupinah", "ref": "zvezek Labas, graf 14", "opis": "Interaktivna toplotna karta po 12 statističnih regijah Slovenije pokaže, da je osnovni starostni vzorec (oblika črke U pri deležu povzročiteljev in hudih posledicah) prisoten v vseh regijah, vendar z opaznimi regionalnimi poudarki: Delež povzročiteljev nesreč (%): v vseh 12 regijah so najvišji deleži povzročiteljev pri najmlajših (15–17 in 18–24 let) ter najstarejših voznikih (75+ let).", "podnaslov": "Delež povzročiteljev nesreč (%) po statističnih regijah in starosti Izberite kazalnik v spustnem meniju; regije so razvrščene po skupnem številu voznikov", "spremenljivke": 3, "visina": 620, "okvirjev": 0}, "g063": {"id": "g063", "avtor": "Labas", "vrsta": "plotly", "datoteka": "grafi/g063.json", "html": "", "naslov": "Primerjava 12 statističnih regij po starostni strukturi povzročiteljev, spolu in alkoholu", "ref": "zvezek Labas, graf 15", "opis": "Primerjava povzročiteljev prometnih nesreč med 12 statističnimi regijami Slovenije razkriva jasne demografske in vedenjske razlike: Po skupnem obsegu prevladujeta Osrednjeslovenska in Podravska regija, kar je neposredna posledica največjega števila prebivalcev in dnevne prometne obremenitve.", "podnaslov": "Med povzročitelji nesreč se regije opazno razlikujejo po deležu mladih, starejših in prisotnosti alkohola Vsi povzročitelji nesreč z določeno regijo (razvrščeno po deležu pozitivnih alkotestov)", "spremenljivke": 3, "visina": 540, "okvirjev": 0}, "g064": {"id": "g064", "avtor": "Labas", "vrsta": "plotly", "datoteka": "grafi/g064.json", "html": "", "naslov": "Primerjava naših kazalnikov z uradnimi analizami in literaturo", "ref": "zvezek Labas, primerjava z literaturo", "opis": "Kvantitativna primerjava potrjuje visoko skladnost našega nabora (2014–2025) z uradnimi analizami AVP in mednarodno literaturo: Spol in alkohol: Delež moških (70,7 %) se skoraj v celoti ujema z referenco (~70 %), prav tako delež pozitivnih alkotestov med povzročitelji.", "podnaslov": "Rezultati našega podatkovnega niza se tesno ujemajo z uradnimi poročili AVP Primerjava deleža moških, alkohola pri povzročiteljih in nepripetih pri hudih/smrtnih posledicah", "spremenljivke": 2, "visina": 460, "okvirjev": 0}}, "hipoteze": [["Regije", "Stopnja smrtnih nesreč na prebivalca se med regijami razlikuje.", "hi-kvadrat test homogenosti", "χ² = 71,6; p (Holm) < 0,001", "potrjena", "razlika 2,6-kratna"], ["Regije", "Resnost nesreče je odvisna od regije.", "hi-kvadrat test neodvisnosti", "χ² = 1.765; p (Holm) < 0,001", "potrjena", "Cramérjev V = 0,055 (šibko)"], ["Regije", "Hude nesreče na prebivalca so se med 2014–16 in 2022–24 spremenile.", "Wilcoxonov test predznačenih rangov", "W = 26; p (Holm) = 0,339", "ni potrjena", "7 regij manj, 5 več"], ["Regije", "Delež hudih nesreč je povezan z deležem prometa po avtocestah.", "Spearman, permutacijski test", "ρ = −0,60; p (Holm) = 0,133", "ni potrjena", "samo 12 regij"], ["Regije", "Nesreče na prebivalca so povezane z nesrečami na prevožene km.", "Spearman, permutacijski test", "ρ = −0,50; p (Holm) = 0,205", "ni potrjena", "meri dajeta različen vrstni red"], ["Gruče odsekov", "Regija in pripadnost odseka gruči sta povezani.", "hi-kvadrat test neodvisnosti", "χ²(33) = 65,1; p < 0,001", "potrjena", "Cramérjev V = 0,171"], ["Gruče odsekov", "Prometna obremenitev (PLDP) se med gručami razlikuje.", "Kruskal-Wallisov test", "H(3) = 515,5; p < 0,001", "potrjena", "razlikuje se 5 od 6 parov gruč"], ["Nevarni odseki", "PLDP in indeks tveganja odseka sta monotono povezana.", "Spearmanova korelacija", "ρ = −0,009; p = 0,810", "ni potrjena", "746 odsekov"], ["Vozniki", "Pozitiven alkotest in povzročiteljstvo nesreče sta povezana.", "hi-kvadrat test", "χ² = 10.429; p (Holm) < 0,001", "potrjena", "razmerje obetov 6,41"], ["Vozniki", "Povzročitelji zaradi neprilagojene hitrosti so mlajši.", "Mann-Whitneyjev U test", "p (Holm) < 0,001", "potrjena", "r = 0,285"], ["Vozniki", "Delež voznikov, starih 65 let ali več, skozi leta narašča.", "Spearmanova korelacija", "ρ = 0,955; p (Holm) < 0,001", "potrjena", "11 let"], ["Vozniki", "Alkoholiziranost povzročiteljev se med regijami razlikuje.", "hi-kvadrat test", "χ² = 272,6; p (Holm) < 0,001", "potrjena", "Cramérjev V = 0,041 (šibko)"]]};
+const ZVEZDA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"/></svg>';
+const VRSTA = { plotly: "interaktivni graf", png: "slika", map: "interaktivni zemljevid" };
+const SPREM = { 1: "1 spremenljivka", 2: "2 spremenljivki", 3: "3 ali več spremenljivk" };
+const KLJUC = "mos-predstavitev";
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+// Slovenski zapis števil: pika loči tisočice tudi pri štirimestnih številih, vejica decimalke
+const st = (x, d = 0) => { const [c, dec] = Math.abs(x).toFixed(d).split("."); return (x < 0 ? "−" : "") + c.replace(/\B(?=(\d{3})+(?!\d))/g, ".") + (dec ? "," + dec : ""); };
+
+// Izbor za predstavitev: najprej osebni izbor v tem brskalniku, sicer skupni izbor iz datoteke predstavitev.json v repozitoriju
+let izbor = null;
+try { const s = localStorage.getItem(KLJUC); if (s) izbor = JSON.parse(s).filter(id => P.grafi[id]); } catch (e) { izbor = null; }
+const skupniIzbor = fetch("predstavitev.json").then(r => r.ok ? r.json() : []).catch(() => []).then(a => (Array.isArray(a) ? a : []).filter(id => P.grafi[id]));
+if (!izbor) izbor = [];
+function shraniIzbor() { try { localStorage.setItem(KLJUC, JSON.stringify(izbor)); } catch (e) {} $("#st-izbranih").textContent = izbor.length; }
+
+// ---------- risanje grafov
+const PLOTLY_NASTAVITVE = { responsive: true, displaylogo: false };
+const OSNOVA = { font: { family: "Inter, Segoe UI, sans-serif", size: 13, color: "#52514e" }, paper_bgcolor: "#ffffff", plot_bgcolor: "#ffffff", separators: ",.",
+  margin: { l: 60, r: 20, t: 30, b: 50 }, xaxis: { showline: true, linecolor: "#c3c2b7", gridcolor: "#e9eaec" }, yaxis: { showline: true, linecolor: "#c3c2b7", gridcolor: "#e9eaec", zeroline: false },
+  hoverlabel: { bgcolor: "#ffffff", bordercolor: "#c3c2b7", font: { color: "#0b0b0b" } }, legend: { orientation: "h", x: 0, y: 1.02, yanchor: "bottom" } };
+const predpomnilnik = {};
+function naloziFig(g) {
+  if (!predpomnilnik[g.id]) predpomnilnik[g.id] = fetch(g.datoteka).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+  return predpomnilnik[g.id];
+}
+function narisi(el, g, visina) {
+  if (el.dataset.narisan) return;
+  el.dataset.narisan = "1";
+  if (g.vrsta === "map") { el.innerHTML = `<iframe src="${g.html}" title="${esc(g.naslov)}" loading="lazy" style="height:${visina || 600}px"></iframe>`; return; }
+  if (g.vrsta !== "plotly") { el.innerHTML = `<img src="${g.datoteka}" alt="${esc(g.naslov)}" loading="lazy">`; return; }
+  naloziFig(g).then(fig => {
+    const layout = Object.assign({}, fig.layout || {});
+    delete layout.width;
+    layout.autosize = true;
+    if (layout.title && (layout.title.text || typeof layout.title === "string")) {
+      const zgoraj = layout.updatemenus || g.ref.startsWith("zvezek Gusel") ? 70 : 50;
+      layout.title = { text: "" };
+      layout.margin = Object.assign({}, layout.margin, { t: Math.min((layout.margin && layout.margin.t) || zgoraj, zgoraj) });
+    }
+    if (visina) layout.height = visina;
+    // Grafi z našo predlogo imajo rahlo sivo ozadje; na beli strani naj bodo beli
+    const predloga = (layout.template && layout.template.layout) || {};
+    if (predloga.paper_bgcolor === "#fcfcfb" || layout.paper_bgcolor === "#fcfcfb") { layout.paper_bgcolor = "#ffffff"; layout.plot_bgcolor = "#ffffff"; }
+    let data = fig.data;
+    if (el.closest(".mini")) {
+      // Mali grafi na pregledu: brez oznak ob črtah in menijev, z ožjimi robovi
+      layout.annotations = [];
+      delete layout.updatemenus;
+      layout.margin = { l: 56, r: 16, t: 34, b: 36 };
+      ["xaxis", "yaxis"].forEach(os => { if (layout[os]) layout[os] = Object.assign({}, layout[os], { title: { text: "" } }); });
+      if (layout.xaxis && layout.xaxis.dtick === 1) layout.xaxis = Object.assign({}, layout.xaxis, { dtick: 2, tickangle: 0, range: undefined });
+      const karte = data.map((t, i) => t.type === "choropleth" ? i : -1).filter(i => i >= 0);
+      if (karte.length > 1) data = data.map((t, i) => t.type === "choropleth" ? Object.assign({}, t, { visible: i === karte[karte.length - 1] }) : t);
+    }
+    el.innerHTML = "";
+    return Plotly.newPlot(el, data, layout, PLOTLY_NASTAVITVE).then(() => { if (fig.frames && fig.frames.length) return Plotly.addFrames(el, fig.frames); });
+  }).catch(() => { el.innerHTML = '<div class="nalaganje">Grafa ni bilo mogoče naložiti.</div>'; });
+}
+const opazovalec = new IntersectionObserver(vnosi => {
+  vnosi.forEach(v => { if (v.isIntersecting) { opazovalec.unobserve(v.target); narisi(v.target, P.grafi[v.target.dataset.id], Number(v.target.dataset.visina) || null); } });
+}, { rootMargin: "600px 0px" });
+
+function kartica(g, { veliko = false } = {}) {
+  const v = veliko ? Math.min(g.visina, Math.round(window.innerHeight * 0.72)) : g.visina;
+  const izbran = izbor.includes(g.id);
+  return `<article class="graf" data-id="${g.id}" data-sprem="${g.spremenljivke}">
+    <div class="meta"><span>${SPREM[g.spremenljivke]}</span><span>${VRSTA[g.vrsta]}${g.okvirjev ? ", animacija" : ""}</span></div>
+    <h3>${esc(g.naslov)}</h3>
+    ${g.podnaslov ? `<p class="podnaslov">${esc(g.podnaslov)}</p>` : ""}
+    <div class="plot" data-id="${g.id}" ${g.vrsta === "plotly" ? `style="min-height:${v}px"` : ""} ${veliko ? `data-visina="${v}"` : ""}><div class="nalaganje">Nalagam graf …</div></div>
+    ${g.opis ? `<p class="opis">${esc(g.opis)}</p>` : ""}
+    <div class="noga">${veliko ? "" : `<button class="izberi" type="button" aria-pressed="${izbran}" data-id="${g.id}">${ZVEZDA}<span>${izbran ? "V predstavitvi" : "Dodaj v predstavitev"}</span></button>`}
+      <span class="vir">${esc(g.ref)}</span></div>
+  </article>`;
+}
+const kartice = ids => `<div class="kartice">${ids.map(id => kartica(P.grafi[id])).join("")}</div>`;
+
+// ---------- Pregled
+function stranPregled() {
+  const mini = P.pregled.map(id => { const g = P.grafi[id]; return `<div class="okvir"><h3>${esc(g.naslov)}</h3><div class="plot" data-id="${g.id}" data-visina="300" style="min-height:300px"></div></div>`; }).join("");
+  const stevilke = [
+    ["217.572", "prometnih nesreč", "od 1. 1. 2014 do 31. 10. 2025"],
+    ["1.163", "umrlih v teh nesrečah", "v istem obdobju"],
+    ["−4,8 %", "umrlih na prevožen kilometer vsako leto", "zanesljiv padec (95 % interval od −7,0 do −2,6 %)"],
+    ["+23 %", "prometa na državnih cestah", "med letoma 2014 in 2024"],
+    ["2,3-krat", "več nesreč na prevožen km na regionalnih cestah kot na avtocestah", "0,57 proti 0,25 nesreče na milijon prevoženih km"],
+    ["60", "nesreč na leto na najnevarnejšem odseku", "Novo mesto (Revoz)–Jugorje; za tak odsek bi jih pričakovali 27"],
+    ["7,4", "umrlih na 100.000 prebivalcev na leto v primorsko-notranjski regiji", "največ med regijami; slovensko povprečje je 4,5"],
+    ["97,2 %", "nesreč na državnih cestah smo povezali s štetjem prometa", "69.746 od 71.756 nesreč"],
+  ];
+  const koraki = [["podatki", "Podatki in čiščenje", "Viri, povezava nesreč s prometom na odsekih in vse, kar smo popravili."],
+    ["opisna", "Opisna statistika", "Kdaj, kje in kako se nesreče dogajajo ter kdo je v njih udeležen."],
+    ["analiza", "Analiza", "Nevarni odseki, gruče odsekov, regije, vozniki, primerjava z drugimi analizami in hipoteze."],
+    ["odlocitve", "Odločitvena analiza", "V pripravi."]];
+  return `<div class="stolpec">
+    <div class="naslov-strani"><span class="oznaka">Projekt pri predmetu Modeli in odločitveni sistemi</span>
+      <h1>Kje so slovenske ceste nevarne in zakaj</h1>
+      <p class="uvod">Analiziramo vse prometne nesreče v Sloveniji od januarja 2014 do oktobra 2025. Nesreče na državnih cestah povežemo s štetjem prometa na posameznem odseku, zato lahko nevarnost merimo glede na to, koliko se po cesti vozi, in ne samo s številom nesreč. Dodamo še prebivalstvo in meje statističnih regij.</p></div>
+    <div class="stevilke">${stevilke.map(([n, a, b]) => `<div class="stevilka"><b>${n}</b><span>${a}</span><small>${b}</small></div>`).join("")}</div>
+    <div class="mini">${mini}</div>
+    <div class="blok"><h2>Kaj delamo</h2>
+      <p class="uvod">Sprašujemo se, kje in zakaj se na slovenskih cestah zgodi več nesreč, kot bi jih pričakovali, in kdo je v njih udeležen.</p>
+      <ol class="potek">${koraki.map(([id, n, o]) => `<li class="${id === "odlocitve" ? "kasneje" : ""}"><a href="#${id}">${n}</a><p>${o}</p></li>`).join("")}</ol></div>
+  </div>`;
+}
+
+// ---------- Vsebina podstrani
+const POVEZAVA = [[2014, 5996, 5786], [2015, 5956, 5764], [2016, 6114, 5917], [2017, 6023, 5840], [2018, 6176, 6036], [2019, 6203, 6042], [2020, 4563, 4421], [2021, 5408, 5253], [2022, 6249, 6107], [2023, 6723, 6568], [2024, 6730, 6548], [2025, 5615, 5464]];
+const NACINI = [["Ujemanje kode odseka", 58151], ["Nasprotna smer (koda + 600)", 9691], ["Ujemanje po imenu odseka", 1804], ["Drug odmik kode (+500)", 100], ["Ni povezano", 2010]];
+const CISCENJE = [
+  ["Kodiranje datotek", "Datoteke so v kodiranjih cp1250 in cp852 (leto 2019) ter z različnimi ločili. Kodiranje določimo za vsako datoteko posebej in ga sprejmemo šele, ko so imena stolpcev pravilna."],
+  ["Števila v PLDP", "Promet je ponekod zapisan s piko kot ločilom tisočic (23.710), drugje kot decimalno število (18927.0). Oba zapisa pretvorimo v pravo število."],
+  ["Udeleženci in nesreče", "Vsaka vrstica je en udeleženec. Preverimo, da imajo vsi udeleženci iste nesreče enake podatke o nesreči, in sestavimo tabelo nesreč s številom umrlih, hudo in lažje poškodovanih."],
+  ["Ura nesreče", "Zapisi 14.30, 1430 in (leto 2025) samo ura. Uro 24 preslikamo v 0. Datumi so vsi veljavni."],
+  ["Koordinate", "Vrednost 0 pomeni neznano lokacijo (3,1 % nesreč). Ostale pretvorimo iz sistema D48/GK v zemljepisno širino in dolžino."],
+  ["Državne ceste", "Upoštevamo 8 vrst državnih cest, tudi turistične. Ključ ceste poenotimo (brez končnice .0 in vodilnih ničel)."],
+  ["Cesta H2 in cesta 430", "Štetje prometa od leta 2020 vodi odsek Pesnica–Tezno kot cesto 430, policija pa do junija 2023 kot H2. Za leta 2020–2023 nesreče na H2 preslikamo v 430."],
+  ["Nasprotna smer", "Na avtocestah in hitrih cestah ima nasprotna smer kodo odseka večjo za 600 (redkeje 500 ali 700). Druge odmike sprejmemo samo, če se imeni odsekov ujemata."],
+  ["Nepopolno leto 2025", "Podatki segajo do 31. 10. 2025 (83 % leta). Promet za to leto zato upoštevamo samo za pokriti del, pri primerjavi let pa leto 2025 izpustimo."],
+  ["Regije", "Vsako nesrečo po koordinatah umestimo v eno od 12 statističnih regij. Nesreče tik ob meji ali obali dobijo najbližjo regijo do 5 km daleč."],
+];
+const SKUPINE = [["Avtoceste in hitre ceste", 655, 25800, 52.0, 32.0, 0.25, 6.7, 175], ["Glavne ceste", 802, 7130, 15.6, 22.8, 0.60, 40.5, 177], ["Regionalne ceste", 4514, 2339, 31.7, 43.7, 0.57, 44.8, 376], ["Turistične ceste", 614, 400, 0.7, 1.5, 0.90, 98.4, 9]];
+const TREND = [["Vse nesreče", -0.6, -1.4, 0.1, "ni zanesljivega trenda"], ["Hude in smrtne nesreče", -1.9, -3.3, -0.4, "zanesljiv padec"], ["Umrli", -4.8, -7.0, -2.6, "zanesljiv padec"]];
+
+function vsebinaViri() {
+  return `<div class="tabela"><table><thead><tr><th>Vir</th><th>Kaj vsebuje</th><th>Obdobje</th><th class="st">Obseg</th></tr></thead><tbody>
+    <tr><td><b>Policija</b><br>evidenca prometnih nesreč</td><td>Ena vrstica na udeleženca: čas, kraj, cesta in odsek, vzrok, tip, vreme, posledice, starost, spol, alkotest</td><td>2014 – 31. 10. 2025</td><td class="st">391.327 vrstic</td></tr>
+    <tr><td><b>DRSI</b><br>štetje prometa (PLDP)</td><td>Povprečni letni dnevni promet na odsekih državnih cest, s stacionažo in vrsto štetja</td><td>2014 – 2025</td><td class="st">964 odsekov</td></tr>
+    <tr><td><b>SURS</b></td><td>Prebivalstvo po statističnih regijah (05C2001S), nesreče po regijah za preverjanje (2222008S)</td><td>2014 – 2025</td><td class="st">12 regij</td></tr>
+    <tr><td><b>Eurostat GISCO</b></td><td>Meje statističnih regij NUTS 3</td><td>2024</td><td class="st">12 regij</td></tr></tbody></table></div>`;
+}
+function vsebinaPovezava() {
+  const lijak = [["udeležencev v policijski evidenci", 391327], ["prometnih nesreč", 217572], ["nesreč na državnih cestah", 71756], ["nesreč, povezanih s prometom na odseku", 69746]];
+  return `<div class="okvir lijak">${lijak.map(([o, n]) => `<div class="stopnica"><div class="vrstica"><span>${o}</span><b>${st(n)}</b></div><div class="pas"><i style="width:${(n / lijak[0][1] * 100).toFixed(1)}%"></i></div></div>`).join("")}</div>
+    <div class="okvir"><h3>Vsako leto povežemo s prometom 96,5 do 97,7 % nesreč na državnih cestah</h3><div class="plot" id="g-povezava" style="min-height:320px"></div></div>
+    <div class="okvir"><h3>Večina nesreč se z odsekom ujema neposredno po kodi</h3><div class="plot" id="g-nacini" style="min-height:300px"></div></div>
+    <p class="uvod">Nepovezane nesreče so večinoma na priključkih, razcepih in počivališčih, kjer prometa ne štejejo.</p>`;
+}
+function narisiPovezavo() {
+  const leta = POVEZAVA.map(r => r[0]);
+  Plotly.newPlot("g-povezava", [
+    { type: "bar", name: "Povezane", x: leta, y: POVEZAVA.map(r => r[2]), marker: { color: "#2a78d6" }, hovertemplate: "%{x}: %{y:,.0f} povezanih<extra></extra>" },
+    { type: "bar", name: "Nepovezane", x: leta, y: POVEZAVA.map(r => r[1] - r[2]), marker: { color: "#c3c2b7" }, customdata: POVEZAVA.map(r => (r[1] - r[2]) / r[1] * 100), hovertemplate: "%{x}: %{y:,.0f} nepovezanih (%{customdata:.1f} %)<extra></extra>" }],
+    Object.assign({}, OSNOVA, { barmode: "stack", bargap: 0.35, height: 320, yaxis: Object.assign({}, OSNOVA.yaxis, { title: { text: "Nesreče na državnih cestah" }, tickformat: ",d" }), xaxis: Object.assign({}, OSNOVA.xaxis, { dtick: 1, showgrid: false }) }), PLOTLY_NASTAVITVE);
+  const n = NACINI.slice().reverse();
+  Plotly.newPlot("g-nacini", [{ type: "bar", orientation: "h", y: n.map(r => r[0]), x: n.map(r => r[1]), marker: { color: n.map(r => r[0] === "Ni povezano" ? "#c3c2b7" : "#2a78d6") },
+    text: n.map(r => st(r[1]) + " (" + st(r[1] / 71756 * 100, 1) + " %)"), textposition: "outside", cliponaxis: false, hovertemplate: "%{y}: %{x:,.0f}<extra></extra>" }],
+    Object.assign({}, OSNOVA, { height: 300, margin: { l: 210, r: 110, t: 10, b: 40 }, xaxis: Object.assign({}, OSNOVA.xaxis, { title: { text: "Nesreče" }, tickformat: ",d", range: [0, 72000] }), yaxis: { showline: false, automargin: true } }), PLOTLY_NASTAVITVE);
+}
+function vsebinaCiscenje() { return `<ul class="ciscenje">${CISCENJE.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join("")}</ul>`; }
+function vsebinaKljucne() {
+  return `<div class="blok"><h2>Po skupinah cest</h2><p class="uvod">Državne ceste, 2014 do oktobra 2025. Stopnje so izračunane na prevožene kilometre.</p>
+    <div class="tabela"><table><thead><tr><th>Skupina cest</th><th class="st">km omrežja</th><th class="st">Mediana PLDP</th><th class="st">Delež prometa</th><th class="st">Delež nesreč</th><th class="st">Nesreče na mio vozkm</th><th class="st">Hude na mrd vozkm</th><th class="st">Umrli</th></tr></thead><tbody>
+    ${SKUPINE.map(r => `<tr><td>${r[0]}</td><td class="st">${st(r[1])}</td><td class="st">${st(r[2])}</td><td class="st">${st(r[3], 1)} %</td><td class="st">${st(r[4], 1)} %</td><td class="st">${st(r[5], 2)}</td><td class="st">${st(r[6], 1)}</td><td class="st">${st(r[7])}</td></tr>`).join("")}</tbody></table></div></div>
+    <div class="blok"><h2>Ali se tveganje s časom zmanjšuje</h2><p class="uvod">Poissonova regresija s prevoženimi kilometri kot izpostavljenostjo: za koliko odstotkov se stopnja na prevožen kilometer v povprečju spremeni vsako leto.</p>
+    <div class="tabela"><table><thead><tr><th>Kazalnik</th><th class="st">Letna sprememba</th><th class="st">95 % interval zaupanja</th><th>Pomen</th></tr></thead><tbody>
+    ${TREND.map(r => `<tr><td>${r[0]}</td><td class="st">${st(r[1], 1)} %</td><td class="st">${st(r[2], 1)} do ${st(r[3], 1)} %</td><td>${r[4]}</td></tr>`).join("")}</tbody></table></div></div>`;
+}
+function tabelaHipotez() {
+  return `<div class="tabela"><table><thead><tr><th>#</th><th>Tema</th><th>Hipoteza (H1)</th><th>Test</th><th>Rezultat</th><th>Odločitev</th><th>Velikost učinka</th></tr></thead><tbody>
+    ${P.hipoteze.map((h, i) => `<tr><td><b>H${i + 1}</b></td><td>${esc(h[0])}</td><td>${esc(h[1])}</td><td>${esc(h[2])}</td><td class="st">${esc(h[3])}</td><td class="izid ${h[4] === "potrjena" ? "da" : "ne"}">${h[4]}</td><td>${esc(h[5])}</td></tr>`).join("")}</tbody></table></div>`;
+}
+
+// ---------- Koraki in podstrani
+const KORAKI = {
+  podatki: { st: 1, naslov: "Podatki in čiščenje", podstrani: [
+    { id: "viri", naslov: "Viri", opis: "Od kod so podatki in kaj vsebujejo.", vsebina: vsebinaViri },
+    { id: "povezava", naslov: "Povezava s prometom", opis: "Kako smo nesreče na državnih cestah povezali s štetjem prometa na odsekih.", vsebina: vsebinaPovezava, po: narisiPovezavo },
+    { id: "ciscenje", naslov: "Čiščenje", opis: "Kaj smo morali popraviti, preden smo podatke lahko analizirali.", vsebina: vsebinaCiscenje },
+    ...P.strani.podatki.map(s => ({ id: s.id, naslov: s.naslov, opis: s.opis, grafi: s.grafi })) ] },
+  opisna: { st: 2, naslov: "Opisna statistika", podstrani: [
+    { id: "kljucne", naslov: "Ključne številke", opis: "Skupine cest in spreminjanje tveganja skozi leta.", vsebina: vsebinaKljucne },
+    ...P.strani.opisna.map(s => ({ id: s.id, naslov: s.naslov, opis: s.opis, grafi: s.grafi })) ] },
+  analiza: { st: 3, naslov: "Analiza", podstrani: P.strani.analiza.map(s => ({ id: s.id, naslov: s.naslov, opis: s.opis, grafi: s.grafi, pred: s.id === "hipoteze" ? tabelaHipotez : null })) },
+};
+const MENI = [["pregled", "Pregled"], ["podatki", "Podatki in čiščenje"], ["opisna", "Opisna statistika"], ["analiza", "Analiza"], ["odlocitve", "Odločitvena analiza"]];
+
+function stranKorak(kljuc, podId) {
+  const k = KORAKI[kljuc];
+  const i = Math.max(0, k.podstrani.findIndex(p => p.id === podId));
+  const p = k.podstrani[i];
+  const prej = k.podstrani[i - 1], naprej = k.podstrani[i + 1];
+  const filtri = p.grafi && p.grafi.length > 2 ? `<div class="orodja"><span>Spremenljivke</span><button class="filter" type="button" aria-pressed="true" data-v="">Vse</button>${[1, 2, 3].map(n => `<button class="filter" type="button" aria-pressed="false" data-v="${n}">${n === 3 ? "3 ali več" : n}</button>`).join("")}</div>` : "";
+  return `<div class="korak">
+    <nav class="podstrani" aria-label="${k.naslov}"><span class="oznaka">Korak ${k.st}</span>
+      ${k.podstrani.map(q => `<button type="button" data-pojdi="${kljuc}-${q.id}" aria-current="${q.id === p.id}">${esc(q.naslov)}</button>`).join("")}</nav>
+    <div class="vsebina-koraka">
+      <div class="naslov-strani"><span class="oznaka">${k.naslov}</span><h1>${esc(p.naslov)}</h1>${p.opis ? `<p class="uvod">${esc(p.opis)}</p>` : ""}${filtri}</div>
+      ${p.pred ? p.pred() : ""}
+      ${p.vsebina ? p.vsebina() : ""}
+      ${p.grafi ? kartice(p.grafi) : ""}
+      <div class="listanje">${prej ? `<button type="button" data-pojdi="${kljuc}-${prej.id}"><small>Prejšnje</small>← ${esc(prej.naslov)}</button>` : ""}
+        ${naprej ? `<button type="button" class="naprej" data-pojdi="${kljuc}-${naprej.id}"><small>Naslednje</small>${esc(naprej.naslov)} →</button>` : ""}</div>
+    </div></div>`;
+}
+
+function stranOdlocitve() {
+  return `<div class="stolpec"><div class="naslov-strani"><span class="oznaka">Korak 4</span><h1>Odločitvena analiza</h1></div>
+    <div class="prazno"><h2>V pripravi</h2><p>Ta del projekta še ni narejen. Ko bo, bo tukaj prikazan na enak način kot ostali koraki.</p></div></div>`;
+}
+let prosojnica = 0;
+function stranPredstavitev() {
+  if (!izbor.length) return `<div class="stolpec"><div class="naslov-strani"><span class="oznaka">Predstavitev</span><h1>Izbrani grafi</h1></div>
+    <div class="prazno"><h2>Izbor je prazen</h2><p>Pod grafi, ki jih želiš pokazati, klikni <b>Dodaj v predstavitev</b>. Tukaj se prikažejo po vrsti, kot si jih izbral, premikaš pa se s puščicama na tipkovnici.</p>
+    <p>Izbor se shrani samo v tem brskalniku. Ko je končen, ga z gumbom <b>Kopiraj izbor</b> kopiraj v datoteko <code>docs/predstavitev.json</code> v repozitoriju, pa ga bodo videli vsi.</p><p><a href="#analiza">Odpri analizo</a></p></div></div>`;
+  prosojnica = Math.min(prosojnica, izbor.length - 1);
+  return `<div class="oder">
+    <div class="krmilo"><button type="button" id="nazaj">← Nazaj</button><span class="stevec">${prosojnica + 1} / ${izbor.length}</span><button type="button" id="naprej">Naprej →</button>
+      <button type="button" id="odstrani">Odstrani iz izbora</button><button type="button" id="celozaslonsko">Celozaslonski način</button><button type="button" id="kopiraj">Kopiraj izbor</button></div>
+    ${kartica(P.grafi[izbor[prosojnica]], { veliko: true })}</div>`;
+}
+
+// ---------- usmerjanje
+$("#meni").innerHTML = MENI.map(([id, n]) => `<li><a href="#${id}">${n}</a></li>`).join("");
+function pokazi() {
+  const hash = (location.hash || "#pregled").slice(1);
+  const [glavni, ...ostalo] = hash.split("-");
+  const pod = ostalo.join("-");
+  const main = $("#vsebina");
+  let po = null;
+  if (KORAKI[glavni]) {
+    main.innerHTML = stranKorak(glavni, pod);
+    const k = KORAKI[glavni];
+    po = (k.podstrani.find(p => p.id === pod) || k.podstrani[0]).po;
+  } else if (glavni === "odlocitve") main.innerHTML = stranOdlocitve();
+  else if (glavni === "predstavitev") main.innerHTML = stranPredstavitev();
+  else main.innerHTML = stranPregled();
+  const aktiven = KORAKI[glavni] || ["odlocitve", "predstavitev"].includes(glavni) ? glavni : "pregled";
+  $("#meni").querySelectorAll("a").forEach(a => a.setAttribute("aria-current", a.getAttribute("href") === "#" + aktiven ? "page" : "false"));
+  if (glavni === "predstavitev") main.querySelectorAll(".plot[data-id]").forEach(el => narisi(el, P.grafi[el.dataset.id], Number(el.dataset.visina)));
+  else main.querySelectorAll(".plot[data-id]").forEach(el => opazovalec.observe(el));
+  if (po) po();
+  window.scrollTo(0, 0);
+}
+document.addEventListener("click", e => {
+  const pojdi = e.target.closest("[data-pojdi]");
+  if (pojdi) { location.hash = pojdi.dataset.pojdi; return; }
+  const f = e.target.closest(".filter");
+  if (f) {
+    f.parentElement.querySelectorAll(".filter").forEach(b => b.setAttribute("aria-pressed", b === f));
+    const v = f.dataset.v;
+    document.querySelectorAll(".kartice .graf").forEach(k => { k.hidden = !!v && k.dataset.sprem !== v; });
+    return;
+  }
+  const z = e.target.closest(".izberi");
+  if (z) {
+    const id = z.dataset.id;
+    izbor = izbor.includes(id) ? izbor.filter(x => x !== id) : [...izbor, id];
+    shraniIzbor();
+    const da = izbor.includes(id);
+    z.setAttribute("aria-pressed", da);
+    z.querySelector("span").textContent = da ? "V predstavitvi" : "Dodaj v predstavitev";
+    return;
+  }
+  if (e.target.id === "naprej") premakni(1);
+  if (e.target.id === "nazaj") premakni(-1);
+  if (e.target.id === "odstrani") { izbor.splice(prosojnica, 1); shraniIzbor(); pokazi(); }
+  if (e.target.id === "kopiraj") {
+    const besedilo = JSON.stringify(izbor);
+    const gumb = e.target;
+    const ok = () => { gumb.textContent = "Kopirano"; setTimeout(() => { gumb.textContent = "Kopiraj izbor"; }, 1800); };
+    try { navigator.clipboard.writeText(besedilo).then(ok, () => { window.prompt && window.prompt("Kopiraj izbor:", besedilo); }); } catch (err) {}
+    return;
+  }
+  if (e.target.id === "celozaslonsko") { const p = document.documentElement.requestFullscreen?.(); if (p) p.catch(() => {}); }
+});
+function premakni(k) { if (!izbor.length) return; prosojnica = (prosojnica + k + izbor.length) % izbor.length; pokazi(); }
+document.addEventListener("keydown", e => {
+  if (location.hash !== "#predstavitev") return;
+  if (e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); premakni(1); }
+  if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); premakni(-1); }
+});
+window.addEventListener("hashchange", pokazi);
+$("#st-izbranih").textContent = izbor.length;
+pokazi();
+skupniIzbor.then(a => {
+  let osebni = false;
+  try { osebni = !!localStorage.getItem(KLJUC); } catch (e) {}
+  if (!osebni && a.length) { izbor = a; $("#st-izbranih").textContent = izbor.length; if (location.hash === "#predstavitev") pokazi(); }
+});
+</script>
