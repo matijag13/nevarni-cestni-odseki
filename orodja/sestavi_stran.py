@@ -45,7 +45,7 @@ def razdelek_gusel(i):
 
 
 def cisto(t):
-    t = re.sub(r"<[^>]+>", " ", t)
+    t = re.sub(r"</?[A-Za-z][^>]*>", " ", t)
     t = re.sub(r"\$([^$]*)\$", lambda m: re.sub(r"\text\{([^}]*)\}|[\{}_]", lambda x: x.group(1) or "", m.group(1)), t)
     t = t.replace("**", "").replace("`", "").replace("*", "")
     return re.sub(r"\s+", " ", t).strip()
@@ -55,7 +55,9 @@ def povzetek(t, najvec=330):
     vrstice = [v for v in t.split("\n") if v.strip() and not re.match(r"\s*#{1,6}\s", v)]
     t = cisto(" ".join(v.lstrip("-* ").strip() for v in vrstice))
     t = re.sub(r"^(Ugotovitve( primerjave z literaturo)?\s*(\([^)]*\))?\s*[:–-]?\s*)", "", t, flags=re.I).strip()
-    stavki = re.split(r"(?<=[.!?])\s+(?=[A-ZČŠŽ0-9])", t)
+    # pika za okrajšavo (npr., tj., oz., št.) ni konec stavka
+    t = re.sub(r"\b(npr|tj|oz|št|ipd|itd)\.\s+", lambda m: m.group(1) + ".\x00", t)
+    stavki = [s.replace("\x00", " ") for s in re.split(r"(?<=[.!?])\s+(?=[A-ZČŠŽ0-9])", t)]
     izbor = ""
     for s in stavki:
         if izbor and len(izbor) + len(s) > najvec:
