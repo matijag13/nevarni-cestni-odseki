@@ -225,8 +225,6 @@ function narisi(el, g, visina) {
       layout.margin = { l: 56, r: 16, t: 34, b: 36 };
       ["xaxis", "yaxis"].forEach(os => { if (layout[os]) layout[os] = Object.assign({}, layout[os], { title: { text: "" } }); });
       if (layout.xaxis && layout.xaxis.dtick === 1) layout.xaxis = Object.assign({}, layout.xaxis, { dtick: 2, tickangle: 0, range: undefined });
-      const karte = data.map((t, i) => t.type === "choropleth" ? i : -1).filter(i => i >= 0);
-      if (karte.length > 1) data = data.map((t, i) => t.type === "choropleth" ? Object.assign({}, t, { visible: i === karte[karte.length - 1] }) : t);
     }
     el.innerHTML = "";
     return Plotly.newPlot(el, data, layout, PLOTLY_NASTAVITVE).then(() => { if (fig.frames && fig.frames.length) return Plotly.addFrames(el, fig.frames); });
