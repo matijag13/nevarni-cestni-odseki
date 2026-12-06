@@ -150,6 +150,48 @@ td.st, th.st { font-variant-numeric: tabular-nums; text-align: right; white-spac
 .prazno { border: 1px dashed var(--line-strong); border-radius: var(--r); padding: 28px; display: grid; gap: 10px; max-width: 680px; }
 .prazno p { color: var(--muted); }
 
+/* Uvodne prosojnice v predstavitvi */
+.prosojnica { border: 1px solid var(--line); border-radius: var(--r); padding: clamp(22px, 4vw, 44px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; align-content: start; min-height: min(72vh, 680px); }
+.prosojnica h2 { font-size: clamp(1.45rem, 3vw, 2.1rem); letter-spacing: -.02em; }
+.prosojnica .uvod { font-size: 1.02rem; }
+.prosojnica.kolega { border-style: dashed; }
+.kdo { font-size: .8rem; color: var(--muted); border: 1px solid var(--line-strong); border-radius: 999px; padding: 3px 10px; justify-self: start; }
+.tocke { margin: 0; padding-left: 1.2em; display: grid; gap: 10px; max-width: 80ch; }
+.tocke li::marker { color: var(--muted); }
+.vprasanje { border-left: 3px solid var(--accent); padding: 4px 0 4px 16px; max-width: 80ch; }
+
+/* Drevo hierarhičnega modela */
+.drevo { display: grid; gap: 14px; }
+.koren { justify-self: center; border: 1.5px solid var(--ink); border-radius: var(--r); padding: 10px 18px; font-weight: 600; text-align: center; }
+.koren small { display: block; font-weight: 400; color: var(--muted); font-size: .8rem; }
+.veje { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; position: relative; padding-top: 16px; border-top: 1px solid var(--line-strong); }
+.veja { border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; display: grid; gap: 8px; align-content: start; }
+.veja h3 { font-size: .95rem; }
+.veja ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: .88rem; }
+.veja li { border-left: 2px solid var(--line-strong); padding-left: 8px; }
+.veja small { color: var(--muted); font-size: .78rem; }
+.koraki-modela { counter-reset: km; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+.koraki-modela li { counter-increment: km; border-top: 2px solid var(--ink); padding-top: 10px; display: grid; gap: 4px; align-content: start; font-size: .9rem; }
+.koraki-modela li::before { content: counter(km); font-weight: 600; font-variant-numeric: tabular-nums; }
+.koraki-modela b { font-weight: 600; }
+.koraki-modela span { color: var(--muted); }
+
+/* Zasnova testov */
+.zasnova { display: grid; gap: 8px; }
+.zasnova details { border: 1px solid var(--line); border-radius: var(--r); }
+.zasnova summary { cursor: pointer; padding: 12px 16px; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: baseline; list-style: none; }
+.zasnova summary::-webkit-details-marker { display: none; }
+.zasnova summary b { font-variant-numeric: tabular-nums; }
+.zasnova summary .izid { font-size: .84rem; }
+.zasnova details[open] summary { border-bottom: 1px solid var(--line); }
+.polja { display: grid; grid-template-columns: minmax(140px, 200px) minmax(0, 1fr); margin: 0; padding: 6px 16px 12px; }
+.polja dt, .polja dd { margin: 0; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: .9rem; }
+.polja dt { color: var(--muted); font-size: .82rem; padding-right: 16px; }
+.polja dt:nth-last-of-type(1), .polja dd:last-of-type { border-bottom: 0; }
+.odprto { color: var(--muted); font-style: italic; }
+.izid.cakamo { color: var(--muted); font-weight: 500; }
+@media (max-width: 620px) { .polja { grid-template-columns: minmax(0, 1fr); } .polja dt { border-bottom: 0; padding-bottom: 0; } .zasnova summary { grid-template-columns: 36px minmax(0, 1fr); } .zasnova summary .izid { grid-column: 2; } }
+
 footer.noga-strani { border-top: 1px solid var(--line); color: var(--muted); font-size: .8rem; }
 footer.noga-strani .wrap { padding-block: 20px 32px; }
 @media (max-width: 700px) { .glava .wrap { gap: 8px 16px; } nav.glavni { order: 3; flex-basis: 100%; } main { padding-block: 28px 56px; } }
@@ -265,7 +307,7 @@ function stranPregled() {
   const koraki = [["podatki", "Podatki in čiščenje", "Viri, povezava nesreč s prometom na odsekih in vse, kar smo popravili."],
     ["opisna", "Opisna statistika", "Kdaj, kje in kako se nesreče dogajajo ter kdo je v njih udeležen."],
     ["analiza", "Analiza", "Nevarni odseki, gruče odsekov, regije, vozniki, primerjava z drugimi analizami in hipoteze."],
-    ["odlocitve", "Odločitvena analiza", "V pripravi."]];
+    ["odlocitve", "Odločitvena analiza", "Hierarhični model nevarnosti odsekov in napoved za 2022–2024 (v pripravi)."]];
   return `<div class="stolpec">
     <div class="naslov-strani"><span class="oznaka">Projekt pri predmetu Modeli in odločitveni sistemi</span>
       <h1>Kje so slovenske ceste nevarne in zakaj</h1>
@@ -330,10 +372,39 @@ function vsebinaKljucne() {
     <div class="tabela"><table><thead><tr><th>Kazalnik</th><th class="st">Letna sprememba</th><th class="st">95 % interval zaupanja</th><th>Pomen</th></tr></thead><tbody>
     ${TREND.map(r => `<tr><td>${r[0]}</td><td class="st">${st(r[1], 1)} %</td><td class="st">${st(r[2], 1)} do ${st(r[3], 1)} %</td><td>${r[4]}</td></tr>`).join("")}</tbody></table></div></div>`;
 }
+const IZID = h => `<span class="izid ${h.odlocitev === "potrjena" ? "da" : h.odlocitev === "ni potrjena" ? "ne" : "cakamo"}">${esc(h.odlocitev)}</span>`;
+const POLJA = [["hipoteza", "Hipoteza"], ["h0", "H0"], ["h1", "H1"], ["spremenljivke", "Spremenljivki in tip"], ["test", "Test"], ["zakaj", "Zakaj ta test"],
+  ["predpostavke", "Predpostavke in preverba"], ["ucinek", "Velikost učinka"], ["rezultat", "Rezultat"]];
 function tabelaHipotez() {
-  return `<div class="tabela"><table><thead><tr><th>#</th><th>Tema</th><th>Hipoteza (H1)</th><th>Test</th><th>Rezultat</th><th>Odločitev</th><th>Velikost učinka</th></tr></thead><tbody>
-    ${P.hipoteze.map((h, i) => `<tr><td><b>H${i + 1}</b></td><td>${esc(h[0])}</td><td>${esc(h[1])}</td><td>${esc(h[2])}</td><td class="st">${esc(h[3])}</td><td class="izid ${h[4] === "potrjena" ? "da" : "ne"}">${h[4]}</td><td>${esc(h[5])}</td></tr>`).join("")}</tbody></table></div>`;
+  return `<div class="tabela"><table><thead><tr><th>#</th><th>Tema</th><th>Hipoteza</th><th>Test</th><th>Rezultat</th><th>Odločitev</th><th>Velikost učinka</th></tr></thead><tbody>
+    ${P.hipoteze.map(h => `<tr><td><b>${h.id}</b></td><td>${esc(h.tema)}</td><td>${esc(h.hipoteza)}</td><td>${esc(h.test)}</td><td class="st">${esc(h.rezultat || "–")}</td><td>${IZID(h)}</td><td>${esc(h.ucinek || "–")}</td></tr>`).join("")}</tbody></table></div>
+    <div class="blok"><h2>Zasnova testov</h2>
+      <p class="uvod">Stopnja značilnosti je α = 0,05. Kjer v enem sklopu preverjamo več hipotez, p-vrednosti popravimo s Holmovo metodo. Ob vsaki p-vrednosti navedemo velikost učinka, ker je pri toliko nesrečah značilna tudi zelo majhna razlika. Hipoteze smo postavili po ogledu grafov, zato testi povedo, kako trdne so ugotovitve, niso pa neodvisna potrditev.</p>
+      <div class="zasnova">${P.hipoteze.map(h => `<details><summary><b>${h.id}</b><span>${esc(h.hipoteza)}</span>${IZID(h)}</summary>
+        <dl class="polja">${POLJA.map(([k, n]) => `<dt>${n}</dt><dd>${h[k] ? esc(h[k]) : `<span class="odprto">odprto</span>`}</dd>`).join("")}
+          ${h.odprto ? `<dt>Še odprto</dt><dd class="odprto">${esc(h.odprto)}</dd>` : ""}<dt>Vir</dt><dd>${esc(h.vir)}</dd></dl></details>`).join("")}</div></div>`;
 }
+
+// ---------- Hierarhični model (načrt)
+const VEJE = [
+  ["Izpostavljenost", "Koliko prometa in ceste je", ["PLDP", "dolžina odseka", "kategorija ceste"]],
+  ["Zgodovina nesreč", "Kaj se je na odseku že zgodilo", ["EB indeks tveganja", "delež hudih in smrtnih", "trend nesreč"]],
+  ["Okoliščine", "V kakšnih razmerah se nesreče zgodijo", ["ponoči", "slabo vozišče", "neprilagojena hitrost", "čelno trčenje", "zlet s ceste"]],
+  ["Udeleženci", "Kdo je v nesrečah udeležen", ["alkohol", "mladi vozniki 18–24", "starejši vozniki 65+", "ranljivi udeleženci", "tovorna vozila"]],
+];
+function drevoModela() {
+  return `<div class="drevo" role="img" aria-label="Drevo modela: nevarnost odseka, štiri veje in 16 parametrov">
+    <div class="koren">Nevarnost odseka<small>964 odsekov državnih cest</small></div>
+    <div class="veje">${VEJE.map(([n, o, p]) => `<div class="veja"><h3>${n}</h3><small>${o}</small><ul>${p.map(x => `<li>${x}</li>`).join("")}</ul></div>`).join("")}</div></div>`;
+}
+const KORAKI_MODELA = [
+  ["Parametri", "16 parametrov za vsak odsek iz učnega obdobja 2014–2021 (45.059 nesreč)."],
+  ["Funkcije koristnosti", "Vsak parameter prevedemo v oceno od 1 do 5, izhodišče so kvintili."],
+  ["Uteži iz podatkov", "Uteži izpeljemo iz tega, kje so se hude nesreče res zgodile, za primerjavo še skupinski AHP."],
+  ["Napoved", "Ocena nevarnosti za 2022–2024, preverjena s Spearmanovim ρ, zadetki med 20 najnevarnejšimi in testom proti osnovi."],
+  ["Robustnost", "Analiza občutljivosti uteži in Monte Carlo: kateri odseki ostanejo v vrhu."],
+];
+const korakiModela = () => `<ol class="koraki-modela">${KORAKI_MODELA.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join("")}</ol>`;
 
 // ---------- Koraki in podstrani
 const KORAKI = {
@@ -369,19 +440,76 @@ function stranKorak(kljuc, podId) {
 }
 
 function stranOdlocitve() {
-  return `<div class="stolpec"><div class="naslov-strani"><span class="oznaka">Korak 4</span><h1>Odločitvena analiza</h1></div>
-    <div class="prazno"><h2>V pripravi</h2><p>Ta del projekta še ni narejen. Ko bo, bo tukaj prikazan na enak način kot ostali koraki.</p></div></div>`;
+  return `<div class="stolpec"><div class="naslov-strani"><span class="oznaka">Korak 4</span><h1>Odločitvena analiza</h1>
+      <p class="uvod">Na katerih odsekih državnih cest najprej ukrepati? Iz podatkov izpeljemo hierarhični model nevarnosti odseka in z njim napovemo, kje bodo hude nesreče v letih 2022–2024. Model je v pripravi, spodaj je njegov načrt.</p></div>
+    <div class="blok"><h2>Drevo modela</h2>${drevoModela()}</div>
+    <div class="blok"><h2>Kako ga gradimo</h2>${korakiModela()}</div></div>`;
 }
+
+// ---------- Uvodne prosojnice predstavitve (pred izbranimi grafi)
+const UVOD = [
+  () => `<span class="oznaka">Uvod</span><h2>Kje so slovenske ceste nevarne in zakaj</h2>
+    <p class="uvod">Od januarja 2014 do oktobra 2025 je policija zabeležila 217.572 prometnih nesreč, v katerih je umrlo 1.163 ljudi. Samo število nesreč ne pove, kje je cesta nevarna, saj je več nesreč tam, kjer je več prometa. Zato nesreče na državnih cestah povežemo s štetjem prometa in nevarnost merimo glede na promet.</p>
+    <ol class="tocke"><li><b>Opisati</b>, kdaj, kje in komu se nesreče zgodijo: čas, ceste, regije, okoliščine in vozniki.</li>
+      <li><b>Preveriti</b> s statističnimi testi, katere ugotovitve niso naključje (13 hipotez).</li>
+      <li><b>Napovedati</b> s hierarhičnim modelom, izpeljanim iz podatkov, na katerih odsekih bodo nesreče v letih 2022–2024.</li></ol>
+    <p class="vprasanje"><b>Odločitveni problem:</b> na katerih odsekih državnih cest najprej ukrepati, da bo manj hudih in smrtnih nesreč.</p>`,
+  () => `<span class="oznaka">Podatki</span><h2>Štirje viri podatkov</h2>
+    <div class="tabela"><table><thead><tr><th>Vir</th><th>Kaj vsebuje</th><th>Obdobje</th><th>Enota vrstice</th><th class="st">Obseg</th><th>Značilnice</th></tr></thead><tbody>
+      <tr><td><b>Policija</b><br>evidenca prometnih nesreč</td><td>čas, kraj, cesta in odsek, vzrok, tip, vreme, stanje vozišča, posledice; za udeležence starost, spol, vrsta, alkotest, staž</td><td>1. 1. 2014 – 31. 10. 2025</td><td>udeleženec nesreče</td><td class="st">391.327 vrstic</td><td>35: 22 o nesreči, 13 o udeležencu</td></tr>
+      <tr><td><b>DRSI</b><br>štetje prometa (PLDP)</td><td>povprečni letni dnevni promet na odsekih državnih cest</td><td>2014 – 2025</td><td>odsek ceste v letu</td><td class="st">14.493 vrstic</td><td>20: odsek, stacionaža, vrsta štetja, promet skupaj in po 8 vrstah vozil</td></tr>
+      <tr><td><b>SURS</b></td><td>prebivalstvo po regijah (05C2001S), nesreče po regijah za preverjanje (2222008S)</td><td>2014 – 2025</td><td>regija v letu</td><td class="st">12 regij</td><td>število prebivalcev</td></tr>
+      <tr><td><b>Eurostat GISCO</b></td><td>meje statističnih regij NUTS 3</td><td>2024</td><td>regija</td><td class="st">12 regij</td><td>meja regije</td></tr></tbody></table></div>`,
+  () => `<span class="oznaka">Podatki</span><h2>Obdobje in obseg</h2>
+    <div class="stevilke">${[
+      ["2014–2025", "11 let in 10 mesecev nesreč", "od 1. 1. 2014 do 31. 10. 2025; leto 2025 je pokrito 83 %, zato ga pri primerjavi let izpustimo"],
+      ["217.572", "prometnih nesreč", "391.327 udeležencev"],
+      ["71.756", "nesreč na državnih cestah", "69.746 (97,2 %) povezanih s štetjem prometa na odseku"],
+      ["964", "odsekov državnih cest s štetjem prometa", "873 jih je v štetju vseh 12 let"],
+      ["12", "statističnih regij", "vsaka nesreča s koordinatami je umeščena v regijo"],
+      ["61", "stolpcev v združeni tabeli", "35 izvornih iz evidence in izpeljani: regija, ura, promet in dolžina odseka"],
+    ].map(([n, a, b]) => `<div class="stevilka"><b>${n}</b><span>${a}</span><small>${b}</small></div>`).join("")}</div>
+    <p class="uvod">Za hierarhični model ločimo učno obdobje 2014–2021 (45.059 nesreč, povezanih z odseki) in testno obdobje 2022–2024, na katerem preverimo napoved.</p>`,
+  () => `<span class="kdo">Prosojnico pripravi Vollmeier</span><h2>Čiščenje podatkov o nesrečah</h2>
+    <ul class="tocke"><li>Vir in obdobje: Policija, nesreče od 1. 1. 2014 do 31. 10. 2025, število nesreč in udeležencev.</li>
+      <li>Kaj smo popravili: tri različne zapise ure, koordinate 0, neznano starost −1, delno leto 2025.</li>
+      <li>Povezava nesreč z odseki PLDP: koliko nesreč na državnih cestah smo povezali in na katere načine (neposredno, nasprotna smer, ime odseka).</li>
+      <li>Kaj je ostalo nepovezano in zakaj (priključki, počivališča, odseki brez štetja).</li></ul>
+    <p><a href="#podatki-ciscenje">Podrobnosti na strani Čiščenje</a></p>`,
+  () => `<span class="kdo">Prosojnico pripravi Labas</span><h2>Podatki o udeležencih</h2>
+    <ul class="tocke"><li>Koliko je udeležencev in koliko voznikov od 2014 do 31. 10. 2025.</li>
+      <li>Katere značilnice uporabljamo: starost, spol, vrsta udeleženca, povzročitelj, alkotest, vozniški staž.</li>
+      <li>Čiščenje: neznana starost (−1), neznan spol, starost omejena na 15 do 95 let.</li>
+      <li>Normalizacija na prebivalce (SURS) in prag 250 voznikov na celico.</li></ul>`,
+  () => {
+    const teme = [...new Set(P.hipoteze.map(h => h.tema))].map(t => { const hs = P.hipoteze.filter(h => h.tema === t); return [t, hs[0].id + (hs.length > 1 ? "–" + hs[hs.length - 1].id : "")]; });
+    return `<span class="oznaka">Analiza</span><h2>${P.hipoteze.length} hipotez, test izbran po tipu spremenljivk</h2>
+    <div class="tabela"><table><thead><tr><th>Podatki</th><th>Test</th><th>Hipoteze</th></tr></thead><tbody>
+      <tr><td>dogodki v različno velikih populacijah</td><td>hi-kvadrat test homogenosti stopenj</td><td>H1</td></tr>
+      <tr><td>dve kategorialni spremenljivki</td><td>hi-kvadrat test neodvisnosti, Cramérjev V</td><td>H2, H6, H9, H12</td></tr>
+      <tr><td>iste enote, izmerjene dvakrat</td><td>Wilcoxonov test predznačenih rangov</td><td>H3</td></tr>
+      <tr><td>monotona povezanost, malo enot ali ne normalno</td><td>Spearmanova korelacija (pri 12 regijah s permutacijami)</td><td>H4, H5, H8, H11</td></tr>
+      <tr><td>več neodvisnih skupin, ne normalno</td><td>Kruskal-Wallisov test</td><td>H7</td></tr>
+      <tr><td>dve neodvisni skupini, ne normalno</td><td>Mann-Whitneyjev U test</td><td>H10</td></tr>
+      <tr><td>dve odvisni korelaciji na istih odsekih</td><td>parni bootstrap</td><td>H13</td></tr></tbody></table></div>
+    <p class="uvod">Sklopi: ${teme.map(([t, r]) => `${esc(t)} (${r})`).join(", ")}. Povsod α = 0,05, Holmov popravek znotraj sklopa in velikost učinka ob vsaki p-vrednosti. <a href="#analiza-hipoteze">Celotna zasnova testov</a></p>`;
+  },
+  () => `<span class="oznaka">Kam gremo</span><h2>Hierarhični model nevarnosti odseka</h2>
+    <p class="uvod">Običajno drevo parametrov in uteži določi ekspert. Mi ga izpeljemo iz podatkov: uteži izberemo tako, da model čim bolje pojasni, kje so se hude nesreče res zgodile, nato napovemo naslednja leta.</p>
+    ${drevoModela()}${korakiModela()}
+    <p class="vprasanje"><b>Vprašanje za potrditev:</b> ali je to hierarhični model, ki ga pričakujete (MAUT z utežmi iz podatkov), ali statistični večnivojski model (odseki znotraj regij)?</p>`,
+];
+
 let prosojnica = 0;
 function stranPredstavitev() {
-  if (!izbor.length) return `<div class="stolpec"><div class="naslov-strani"><span class="oznaka">Predstavitev</span><h1>Izbrani grafi</h1></div>
-    <div class="prazno"><h2>Izbor je prazen</h2><p>Pod grafi, ki jih želiš pokazati, klikni <b>Dodaj v predstavitev</b>. Tukaj se prikažejo po vrsti, kot si jih izbral, premikaš pa se s puščicama na tipkovnici.</p>
-    <p>Izbor se shrani samo v tem brskalniku. Ko je končen, ga z gumbom <b>Kopiraj izbor</b> kopiraj v datoteko <code>docs/predstavitev.json</code> v repozitoriju, pa ga bodo videli vsi.</p><p><a href="#analiza">Odpri analizo</a></p></div></div>`;
-  prosojnica = Math.min(prosojnica, izbor.length - 1);
+  const vseh = UVOD.length + izbor.length;
+  prosojnica = Math.max(0, Math.min(prosojnica, vseh - 1));
+  const graf = prosojnica >= UVOD.length ? P.grafi[izbor[prosojnica - UVOD.length]] : null;
   return `<div class="oder">
-    <div class="krmilo"><button type="button" id="nazaj">← Nazaj</button><span class="stevec">${prosojnica + 1} / ${izbor.length}</span><button type="button" id="naprej">Naprej →</button>
-      <button type="button" id="odstrani">Odstrani iz izbora</button><button type="button" id="celozaslonsko">Celozaslonski način</button><button type="button" id="kopiraj">Kopiraj izbor</button></div>
-    ${kartica(P.grafi[izbor[prosojnica]], { veliko: true })}</div>`;
+    <div class="krmilo"><button type="button" id="nazaj">← Nazaj</button><span class="stevec">${prosojnica + 1} / ${vseh}</span><button type="button" id="naprej">Naprej →</button>
+      ${graf ? `<button type="button" id="odstrani">Odstrani iz izbora</button>` : ""}<button type="button" id="celozaslonsko">Celozaslonski način</button><button type="button" id="kopiraj">Kopiraj izbor</button></div>
+    ${graf ? kartica(graf, { veliko: true }) : `<section class="prosojnica${UVOD[prosojnica]().includes('class="kdo"') ? " kolega" : ""}">${UVOD[prosojnica]()}</section>`}
+    ${!izbor.length && prosojnica === UVOD.length - 1 ? `<p class="uvod">Za uvodom sledijo izbrani grafi. Pod grafi, ki jih želiš pokazati, klikni <b>Dodaj v predstavitev</b>; z gumbom <b>Kopiraj izbor</b> ga kopiraj v <code>docs/predstavitev.json</code>, pa ga bodo videli vsi.</p>` : ""}</div>`;
 }
 
 // ---------- usmerjanje
@@ -428,7 +556,7 @@ document.addEventListener("click", e => {
   }
   if (e.target.id === "naprej") premakni(1);
   if (e.target.id === "nazaj") premakni(-1);
-  if (e.target.id === "odstrani") { izbor.splice(prosojnica, 1); shraniIzbor(); pokazi(); }
+  if (e.target.id === "odstrani") { izbor.splice(prosojnica - UVOD.length, 1); shraniIzbor(); pokazi(); }
   if (e.target.id === "kopiraj") {
     const besedilo = JSON.stringify(izbor);
     const gumb = e.target;
@@ -438,7 +566,7 @@ document.addEventListener("click", e => {
   }
   if (e.target.id === "celozaslonsko") { const p = document.documentElement.requestFullscreen?.(); if (p) p.catch(() => {}); }
 });
-function premakni(k) { if (!izbor.length) return; prosojnica = (prosojnica + k + izbor.length) % izbor.length; pokazi(); }
+function premakni(k) { const vseh = UVOD.length + izbor.length; prosojnica = (prosojnica + k + vseh) % vseh; pokazi(); }
 document.addEventListener("keydown", e => {
   if (location.hash !== "#predstavitev") return;
   if (e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); premakni(1); }
