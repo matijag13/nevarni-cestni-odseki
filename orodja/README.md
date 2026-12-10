@@ -28,6 +28,7 @@ Skripta prepiše `docs/index.html` in grafe v `docs/grafi/`. Datoteke `docs/pred
 - **Na katero stran in podstran gre kateri graf** ter katerih 12 hipotez je v tabeli: v `sestavi_stran.py` (seznama `STRANI` in `HIPOTEZE`).
 - **Število spremenljivk** pri grafu: v `sestavi_stran.py` (množici `TRI` in `ENA`, vsi ostali grafi imajo dve).
 - **Besedila na straneh, ključne številke, tabele in videz**: v `predloga.html`.
+- **Rezultati modela na strani *Odločitvena analiza*** (uteži, ujemanje z leti 2022–2024, 20 najnevarnejših odsekov, Monte Carlo): stran jih ob odprtju izračuna iz `model/ocene.csv`, `napoved.csv`, `utezi_podatki.csv`, `utezi_ahp.csv`, `odseki.csv` in `monte_carlo.csv` na veji `main` na GitHubu. Ko kdo potisne nove datoteke, se stran posodobi sama v nekaj minutah, brez ponovne gradnje. Imena in stolpci datotek morajo ostati enaki.
 - **Grafi za predstavitev**: v `docs/predstavitev.json` kot seznam oznak, na primer `["g001", "g017"]`. Na strani izbereš grafe z gumbom *Dodaj v predstavitev*, na strani *Predstavitev* klikneš *Kopiraj izbor* in kopirano prilepiš v to datoteko.
 
 Grafi so oštevilčeni v vrstnem redu izvoza (`g001` do `g064`). Če kdo v zvezek doda ali odstrani graf, se številke za njim premaknejo, zato je treba preveriti seznama `STRANI` in `predstavitev.json`.

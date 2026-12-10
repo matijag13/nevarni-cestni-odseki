@@ -307,7 +307,7 @@ function stranPregled() {
   const koraki = [["podatki", "Podatki in čiščenje", "Viri, povezava nesreč s prometom na odsekih in vse, kar smo popravili."],
     ["opisna", "Opisna statistika", "Kdaj, kje in kako se nesreče dogajajo ter kdo je v njih udeležen."],
     ["analiza", "Analiza", "Nevarni odseki, gruče odsekov, regije, vozniki, primerjava z drugimi analizami in hipoteze."],
-    ["odlocitve", "Odločitvena analiza", "Hierarhični model nevarnosti odsekov in napoved za 2022–2024 (v pripravi)."]];
+    ["odlocitve", "Odločitvena analiza", "Hierarhični model nevarnosti odsekov (MAUT), uteži iz podatkov in AHP ter napoved za 2022–2024."]];
   return `<div class="stolpec">
     <div class="naslov-strani"><span class="oznaka">Projekt pri predmetu Modeli in odločitveni sistemi</span>
       <h1>Kje so slovenske ceste nevarne in zakaj</h1>
@@ -398,11 +398,12 @@ function drevoModela() {
     <div class="veje">${VEJE.map(([n, o, p]) => `<div class="veja"><h3>${n}</h3><small>${o}</small><ul>${p.map(x => `<li>${x}</li>`).join("")}</ul></div>`).join("")}</div></div>`;
 }
 const KORAKI_MODELA = [
-  ["Parametri", "16 parametrov za vsak odsek iz učnega obdobja 2014–2021 (45.059 nesreč)."],
-  ["Funkcije koristnosti", "Vsak parameter prevedemo v oceno od 1 do 5, izhodišče so kvintili."],
-  ["Uteži iz podatkov", "Uteži izpeljemo iz tega, kje so se hude nesreče res zgodile, za primerjavo še skupinski AHP."],
-  ["Napoved", "Ocena nevarnosti za 2022–2024, preverjena s Spearmanovim ρ, zadetki med 20 najnevarnejšimi in testom proti osnovi."],
-  ["Robustnost", "Analiza občutljivosti uteži in Monte Carlo: kateri odseki ostanejo v vrhu."],
+  ["Parametri", "16 parametrov za vsak od 964 odsekov iz učnega obdobja 2014–2021 (45.059 nesreč). Deleži so zglajeni proti slovenskemu povprečju."],
+  ["Funkcije koristnosti", "Vsak parameter prevedemo v oceno od 1 do 5: s kvintili, pri šestih parametrih z lastnimi intervali."],
+  ["Uteži iz podatkov", "Ocene iz let 2014–2018, cilj so hude in smrtne nesreče na km v letih 2019–2021. Uteži poišče nenegativna linearna regresija, zato model pri učenju ne vidi odgovora."],
+  ["Uteži AHP", "Za primerjavo ekspertne uteži: 32 primerjav po parih na lestvici od 1 do 9, CR pod 0,10 v vseh matrikah."],
+  ["Napoved", "Ocene iz let 2014–2021 z utežmi iz podatkov, preverjene na hudih in smrtnih nesrečah v letih 2022–2024, ki jih model ni videl."],
+  ["Robustnost", "Monte Carlo: kateri odseki ostanejo med 20 najnevarnejšimi, ko uteži spreminjamo."],
 ];
 const korakiModela = () => `<ol class="koraki-modela">${KORAKI_MODELA.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join("")}</ol>`;
 
@@ -441,9 +442,135 @@ function stranKorak(kljuc, podId) {
 
 function stranOdlocitve() {
   return `<div class="stolpec"><div class="naslov-strani"><span class="oznaka">Korak 4</span><h1>Odločitvena analiza</h1>
-      <p class="uvod">Na katerih odsekih državnih cest najprej ukrepati? Iz podatkov izpeljemo hierarhični model nevarnosti odseka in z njim napovemo, kje bodo hude nesreče v letih 2022–2024. Model je v pripravi, spodaj je njegov načrt.</p></div>
+      <p class="uvod">Na katerih odsekih državnih cest najprej ukrepati? Iz podatkov smo izpeljali hierarhični model nevarnosti odseka (MAUT) s 16 parametri v štirih vejah. Uteži smo določili iz tega, kje so se hude nesreče res zgodile, in jih primerjali z ekspertnimi utežmi (AHP). Z modelom smo napovedali nevarnost odsekov za leta 2022–2024, ki jih model ni videl.</p></div>
     <div class="blok"><h2>Drevo modela</h2>${drevoModela()}</div>
-    <div class="blok"><h2>Kako ga gradimo</h2>${korakiModela()}</div></div>`;
+    <div id="model-rezultati" style="display:contents"><div class="nalaganje">Nalagam rezultate modela …</div></div>
+    <div class="blok"><h2>Kako smo ga zgradili</h2>${korakiModela()}</div></div>`;
+}
+
+// Rezultati modela se izračunajo ob odprtju strani iz datotek v mapi model/ na GitHubu.
+// Ko kdo potisne nove ocene, uteži ali monte_carlo.csv, se stran posodobi sama (GitHub jih predpomni do 5 minut).
+const MODEL_URL = "https://raw.githubusercontent.com/matijag13/nevarni-cestni-odseki/main/model/";
+function razcleniCSV(t) {
+  const vrstice = [];
+  let vrstica = [], polje = "", narekovaj = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (narekovaj) { if (c === '"' && t[i + 1] === '"') { polje += '"'; i++; } else if (c === '"') narekovaj = false; else polje += c; }
+    else if (c === '"') narekovaj = true;
+    else if (c === ",") { vrstica.push(polje); polje = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && t[i + 1] === "\n") i++; vrstica.push(polje); polje = ""; if (vrstica.some(x => x !== "")) vrstice.push(vrstica); vrstica = []; }
+    else polje += c;
+  }
+  vrstica.push(polje);
+  if (vrstica.some(x => x !== "")) vrstice.push(vrstica);
+  const glava = vrstice.shift().map(g => g.trim());
+  return vrstice.map(v => Object.fromEntries(glava.map((g, i) => [g, v[i]])));
+}
+const beriCSV = ime => fetch(MODEL_URL + ime, { cache: "no-cache" }).then(r => { if (!r.ok) throw new Error(ime); return r.text(); }).then(razcleniCSV);
+function rangi(a) {
+  const red = a.map((_, i) => i).sort((i, j) => a[i] - a[j]), r = new Array(a.length);
+  for (let k = 0; k < red.length;) {
+    let l = k;
+    while (l + 1 < red.length && a[red[l + 1]] === a[red[k]]) l++;
+    for (let m = k; m <= l; m++) r[red[m]] = (k + l) / 2 + 1;
+    k = l + 1;
+  }
+  return r;
+}
+function spearman(x, y) {
+  const a = rangi(x), b = rangi(y), n = a.length, sa = a.reduce((s, v) => s + v, 0) / n, sb = b.reduce((s, v) => s + v, 0) / n;
+  let ab = 0, aa = 0, bb = 0;
+  for (let i = 0; i < n; i++) { ab += (a[i] - sa) * (b[i] - sb); aa += (a[i] - sa) ** 2; bb += (b[i] - sb) ** 2; }
+  return ab / Math.sqrt(aa * bb);
+}
+const vrh20 = a => new Set(a.map((_, i) => i).sort((i, j) => a[j] - a[i] || i - j).slice(0, 20));
+const naslovno = s => String(s).toLowerCase().replace(/(^|[^\p{L}])(\p{L})/gu, (_, a, b) => a + b.toUpperCase());
+const kljucOdseka = r => String(r.cesta_key).trim() + "/" + Number(r.odsek_key);
+function izracunajModel([ocene, napoved, wp, wa, odseki, mcVrstice]) {
+  const nap = new Map(napoved.map(r => [kljucOdseka(r), r])), ods = new Map(odseki.map(r => [kljucOdseka(r), r]));
+  const ahp = new Map(wa.map(r => [r.parameter, r]));
+  const utezi = wp.filter(r => r.veja !== "Glavne veje").map(r => ({ veja: r.veja, parameter: r.parameter, stolpec: r.stolpec,
+    podatki: +r.utez_globalna, ahp: ahp.has(r.parameter) ? +ahp.get(r.parameter).utez_globalna : 0 }));
+  const veje = wp.filter(r => r.veja === "Glavne veje").map(r => {
+    const a = wa.filter(x => x.veja === r.parameter);
+    return { veja: r.parameter, podatki: +r.utez_globalna, ahp: a.reduce((s, x) => s + +x.utez_globalna, 0), cr: Math.max(0, ...a.map(x => +x.cr || 0)) };
+  });
+  const o = ocene.map(r => {
+    const k = kljucOdseka(r), n = nap.get(k), d = ods.get(k);
+    return n && d ? { k, ime: naslovno(d.ime), skupina: d.skupina, km: +d.km, model: +n.ocena_modela, osnova: +n.ocena_osnove, y: +n.hude_test_na_km,
+      ahp: utezi.reduce((s, u) => s + u.ahp * +r[u.stolpec], 0) } : null;
+  }).filter(Boolean);
+  const y = o.map(r => r.y), vrhY = vrh20(y);
+  const ujemi = (kaj, opis, kljuc) => { const x = o.map(r => r[kljuc]); return { kaj, opis, rho: spearman(x, y), zadetki: [...vrh20(x)].filter(i => vrhY.has(i)).length }; };
+  const najnevarnejsi = o.map((r, i) => i).sort((i, j) => o[j].model - o[i].model).slice(0, 20).map((i, rang) => {
+    const r = o[i];
+    return { rang: rang + 1, odsek: r.k, ime: r.ime, skupina: r.skupina, km: r.km, ocena: r.model, hude_ucno: Math.round(r.osnova * r.km), hude_test: Math.round(r.y * r.km) };
+  });
+  let monte_carlo = null;
+  if (mcVrstice && mcVrstice.length) {
+    monte_carlo = mcVrstice.map(r => { const d = ods.get(kljucOdseka(r)); return { odsek: kljucOdseka(r) + (d ? " " + naslovno(d.ime) : ""), a: +r.p_top20_a, b: +r.p_top20_b }; })
+      .filter(r => !isNaN(r.a) && !isNaN(r.b)).sort((p, q) => Math.max(q.a, q.b) - Math.max(p.a, p.b)).slice(0, 25);
+  }
+  return { utezi, veje, n: o.length, n_test: o.reduce((s, r) => s + Math.round(r.y * r.km), 0), najnevarnejsi, monte_carlo,
+    ujemanje: [ujemi("Model, uteži iz podatkov", "napoved modela", "model"), ujemi("Model, uteži AHP", "isti model z ekspertnimi utežmi", "ahp"),
+      ujemi("Osnova", "hude in smrtne nesreče na km 2014–2021", "osnova")] };
+}
+let modelPodatki = null;
+function narisiModel() {
+  const el = $("#model-rezultati");
+  if (!modelPodatki) modelPodatki = Promise.all([...["ocene.csv", "napoved.csv", "utezi_podatki.csv", "utezi_ahp.csv", "odseki.csv"].map(beriCSV),
+    beriCSV("monte_carlo.csv").catch(() => null)]).then(izracunajModel);
+  modelPodatki.then(M => {
+    if (!document.body.contains(el)) return;
+    const [mp, ma, os] = M.ujemanje;
+    const h13 = P.hipoteze.find(h => h.tema === "Hierarhični model");
+    const test = h13 && h13.rezultat ? `Parni bootstrap test proti osnovi (${h13.id}): ${esc(h13.rezultat)}, hipoteza ${esc(h13.odlocitev)}.`
+      : `Ali je razlika med modelom in osnovo statistično značilna, preverja parni bootstrap test${h13 ? ` (${h13.id})` : ""}.`;
+    const nic = M.utezi.filter(u => u.podatki === 0).map(u => u.parameter.toLowerCase());
+    const mc = M.monte_carlo;
+    el.innerHTML = `
+    <div class="blok"><h2>Kako dobro model napove leta 2022–2024</h2>
+      <div class="stevilke">
+        <div class="stevilka"><b>${st(mp.rho, 2)}</b><span>Spearmanov ρ med napovedjo modela in hudimi nesrečami na km v letih 2022–2024</span><small>uteži iz podatkov; ${st(M.n_test)} hudih in smrtnih nesreč na ${st(M.n)} odsekih</small></div>
+        <div class="stevilka"><b>${st(ma.rho, 2)}</b><span>isti model z ekspertnimi utežmi (AHP)</span><small>enake ocene parametrov, druge uteži</small></div>
+        <div class="stevilka"><b>${st(os.rho, 2)}</b><span>osnova: nevarni bodo tisti, ki so bili do zdaj</span><small>${esc(os.opis)}</small></div>
+      </div>
+      <p class="uvod">${test} Hude nesreče so redke: polovica odsekov v treh letih nima nobene, zato je tudi najboljša možna razvrstitev daleč od ρ = 1. Med 20 odseki z največ hudimi nesrečami na km model zadene ${mp.zadetki}, osnova ${os.zadetki}; na vrhu te lestvice so večinoma kratki odseki z eno samo hudo nesrečo.</p></div>
+    <div class="blok"><h2>Uteži: podatki in eksperti</h2>
+      <div class="okvir"><h3>Globalne uteži 16 parametrov</h3><div class="plot" id="g-utezi" style="min-height:640px"></div></div>
+      <div class="tabela"><table><thead><tr><th>Veja</th><th class="st">Uteži iz podatkov</th><th class="st">Uteži AHP</th><th class="st">CR (AHP)</th></tr></thead><tbody>
+        ${M.veje.map(v => `<tr><td>${esc(v.veja)}</td><td class="st">${st(v.podatki, 2)}</td><td class="st">${st(v.ahp, 2)}</td><td class="st">${st(v.cr, 2)}</td></tr>`).join("")}</tbody></table></div>
+      ${nic.length ? `<p class="uvod">Uteži iz podatkov so ${nic.length === 1 ? "parametru" : nic.length + " parametrom"} dale 0 (${esc(nic.join(", "))}): ob ostalih ne izboljšajo razvrstitve odsekov.</p>` : ""}</div>
+    <div class="blok"><h2>20 najnevarnejših odsekov po modelu</h2>
+      <div class="tabela"><table><thead><tr><th class="st">#</th><th>Odsek</th><th>Skupina cest</th><th class="st">km</th><th class="st">Ocena modela</th><th class="st">Hude in smrtne 2014–2021</th><th class="st">Hude in smrtne 2022–2024</th></tr></thead><tbody>
+        ${M.najnevarnejsi.map(o => `<tr><td class="st">${o.rang}</td><td><b>${esc(o.odsek)}</b> ${esc(o.ime)}</td><td>${esc(o.skupina)}</td><td class="st">${st(o.km, 1)}</td><td class="st">${st(o.ocena, 2)}</td><td class="st">${o.hude_ucno}</td><td class="st">${o.hude_test}</td></tr>`).join("")}</tbody></table></div>
+      <p class="uvod">Ocena modela je utežena vsota ocen parametrov od 1 do 5. Hude in smrtne nesreče 2022–2024 model pri napovedi ni videl.</p></div>
+    <div class="blok"><h2>Robustnost (Monte Carlo)</h2>
+      ${mc ? `<div class="okvir"><h3>Verjetnost, da je odsek med 20 najnevarnejšimi, v 10.000 ponovitvah</h3><div class="plot" id="g-mc" style="min-height:${120 + mc.length * 26}px"></div></div>
+        <p class="uvod">Scenarij A: uteži naključno razpršene okoli uteži iz podatkov. Scenarij B: uteži so naključna mešanica uteži AHP in uteži iz podatkov.</p>`
+      : `<p class="uvod">Rezultati Monte Carla še niso na voljo.</p>`}</div>`;
+    narisiUtezi(M);
+    if (mc) narisiMC(mc);
+  }).catch(() => { if (document.body.contains(el)) el.innerHTML = '<div class="nalaganje">Rezultatov modela ni bilo mogoče naložiti.</div>'; });
+}
+function narisiUtezi(M) {
+  const u = M.utezi;
+  const y = [u.map(r => r.veja), u.map(r => r.parameter)];
+  const sled = (ime, k, barva) => ({ type: "bar", orientation: "h", name: ime, y, x: u.map(r => r[k]), marker: { color: barva },
+    hovertemplate: `%{y}<br>${ime}: %{x:.3f}<extra></extra>` });
+  Plotly.newPlot("g-utezi", [sled("Uteži iz podatkov", "podatki", "#2a78d6"), sled("Uteži AHP", "ahp", "#c3c2b7")],
+    Object.assign({}, OSNOVA, { barmode: "group", bargap: 0.25, height: 640, margin: { l: 20, r: 20, t: 10, b: 50 },
+      xaxis: Object.assign({}, OSNOVA.xaxis, { title: { text: "Globalna utež (vsota vseh 16 je 1)" }, tickformat: ".2f", rangemode: "tozero" }),
+      yaxis: { type: "multicategory", autorange: "reversed", showline: false, showdividers: true, dividercolor: "#e4e7ea", automargin: true } }), PLOTLY_NASTAVITVE);
+}
+function narisiMC(o) {
+  const sled = (ime, k, barva) => ({ type: "bar", orientation: "h", name: ime, y: o.map(r => r.odsek), x: o.map(r => r[k] * 100), marker: { color: barva },
+    hovertemplate: `%{y}<br>${ime}: %{x:.1f} %<extra></extra>` });
+  Plotly.newPlot("g-mc", [sled("Scenarij A", "a", "#2a78d6"), sled("Scenarij B", "b", "#c3c2b7")],
+    Object.assign({}, OSNOVA, { barmode: "group", bargap: 0.25, height: 120 + o.length * 26, margin: { l: 300, r: 20, t: 10, b: 50 },
+      xaxis: Object.assign({}, OSNOVA.xaxis, { title: { text: "Verjetnost uvrstitve med 20 najnevarnejših (%)" }, range: [0, 100] }),
+      yaxis: { autorange: "reversed", showline: false, automargin: true } }), PLOTLY_NASTAVITVE);
 }
 
 // ---------- Uvodne prosojnice predstavitve (pred izbranimi grafi)
@@ -524,7 +651,7 @@ function pokazi() {
     main.innerHTML = stranKorak(glavni, pod);
     const k = KORAKI[glavni];
     po = (k.podstrani.find(p => p.id === pod) || k.podstrani[0]).po;
-  } else if (glavni === "odlocitve") main.innerHTML = stranOdlocitve();
+  } else if (glavni === "odlocitve") { main.innerHTML = stranOdlocitve(); po = narisiModel; }
   else if (glavni === "predstavitev") main.innerHTML = stranPredstavitev();
   else main.innerHTML = stranPregled();
   const aktiven = KORAKI[glavni] || ["odlocitve", "predstavitev"].includes(glavni) ? glavni : "pregled";
