@@ -155,6 +155,11 @@ td.st, th.st { font-variant-numeric: tabular-nums; text-align: right; white-spac
 .prosojnica h2 { font-size: clamp(1.45rem, 3vw, 2.1rem); letter-spacing: -.02em; }
 .prosojnica .uvod { font-size: 1.02rem; }
 .prosojnica.kolega { border-style: dashed; }
+.razdelki { display: flex; gap: 6px; flex-wrap: wrap; }
+.razdelki button { border: 1px solid var(--line); background: var(--bg); color: var(--muted); border-radius: 999px; padding: 5px 12px; font-size: .8rem; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+.razdelki button small { font-variant-numeric: tabular-nums; font-size: .74rem; }
+.razdelki button:hover { border-color: var(--ink); color: var(--ink); }
+.razdelki button[aria-current="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 .kdo { font-size: .8rem; color: var(--muted); border: 1px solid var(--line-strong); border-radius: 999px; padding: 3px 10px; justify-self: start; }
 .tocke { margin: 0; padding-left: 1.2em; display: grid; gap: 10px; max-width: 80ch; }
 .tocke li::marker { color: var(--muted); }
@@ -561,11 +566,13 @@ function izracunajModel([ocene, napoved, wp, wa, odseki, mcVrstice]) {
       ujemi("Osnova", "hude in smrtne nesreče na km 2014–2021", "osnova")] };
 }
 let modelPodatki = null;
+function naloziModel() {
+  return modelPodatki || (modelPodatki = Promise.all([...["ocene.csv", "napoved.csv", "utezi_podatki.csv", "utezi_ahp.csv", "odseki.csv"].map(beriCSV),
+    beriCSV("monte_carlo.csv").catch(() => null)]).then(izracunajModel));
+}
 function narisiModel() {
   const el = $("#model-rezultati");
-  if (!modelPodatki) modelPodatki = Promise.all([...["ocene.csv", "napoved.csv", "utezi_podatki.csv", "utezi_ahp.csv", "odseki.csv"].map(beriCSV),
-    beriCSV("monte_carlo.csv").catch(() => null)]).then(izracunajModel);
-  modelPodatki.then(M => {
+  naloziModel().then(M => {
     if (!document.body.contains(el)) return;
     const [mp, ma, os] = M.ujemanje;
     const h13 = P.hipoteze.find(h => h.tema === "Hierarhični model");
@@ -769,22 +776,98 @@ const UVOD = [
       <tr><td>dve odvisni korelaciji na istih odsekih</td><td>parni bootstrap</td><td>H13</td></tr></tbody></table></div>
     <p class="uvod">Sklopi: ${teme.map(([t, r]) => `${esc(t)} (${r})`).join(", ")}. Povsod α = 0,05, Holmov popravek znotraj sklopa in velikost učinka ob vsaki p-vrednosti. <a href="#analiza-hipoteze">Celotna zasnova testov</a></p>`;
   },
-  () => `<span class="oznaka">Kam gremo</span><h2>Hierarhični model nevarnosti odseka</h2>
+  () => `<span class="oznaka">Odločitvena analiza</span><h2>Hierarhični model nevarnosti odseka (MAUT)</h2>
     <p class="uvod">Običajno drevo parametrov in uteži določi ekspert. Mi ga izpeljemo iz podatkov: uteži izberemo tako, da model čim bolje pojasni, kje so se hude nesreče res zgodile, nato napovemo naslednja leta.</p>
-    ${drevoModela()}${korakiModela()}
-    <p class="vprasanje"><b>Vprašanje za potrditev:</b> ali je to hierarhični model, ki ga pričakujete (MAUT z utežmi iz podatkov), ali statistični večnivojski model (odseki znotraj regij)?</p>`,
+    ${drevoModela()}${korakiModela()}`,
 ];
 
-let prosojnica = 0;
+// ---------- Predstavitev po razdelkih. Grafi iz izbora gredo v razdelek strani, na kateri so; vrstni red znotraj razdelka je vrstni red izbora.
+const RAZDELKI = [["problem", "Problem in motivacija"], ["podatki", "Viri in podatki"], ["ciscenje", "Čiščenje"], ["opisna", "Opisna statistika"],
+  ["analiza", "Analiza"], ["odlocitve", "Odločitvena analiza"], ["zakljucek", "Zaključek"]];
+const STRAN_GRAFA = {};
+Object.entries(P.strani).forEach(([s, sek]) => sek.forEach(x => x.grafi.forEach(g => { STRAN_GRAFA[g] = s; })));
+// prosojnica z rezultati modela, ki se izračunajo ob odprtju (enako kot na strani Odločitvena analiza)
+const zivo = (oznaka, naslov, izris) => ({
+  html: () => `<span class="oznaka">${oznaka}</span><h2>${naslov}</h2><div id="predst-model" class="blok"><div class="nalaganje">Nalagam rezultate modela …</div></div>`,
+  po: () => naloziModel().then(M => { const el = $("#predst-model"); if (el) izris(M, el); })
+    .catch(() => { const el = $("#predst-model"); if (el) el.innerHTML = '<div class="nalaganje">Rezultatov modela ni bilo mogoče naložiti.</div>'; }) });
+const primerjaj = (a, b) => a - b > 0.03 ? "bolje kot" : b - a > 0.03 ? "slabše kot" : "približno enako dobro kot";
+const PROS_POVEZAVA = { html: () => `<span class="oznaka">Čiščenje</span><h2>Povezava nesreč s prometom na odsekih</h2>${vsebinaPovezava()}`, po: narisiPovezavo };
+const PROS_HIPOTEZE = { html: () => `<span class="oznaka">Analiza</span><h2>Rezultati hipotez</h2>
+  <div class="tabela"><table><thead><tr><th>#</th><th>Hipoteza</th><th>Rezultat</th><th>Odločitev</th></tr></thead><tbody>
+    ${P.hipoteze.map(h => `<tr><td><b>${h.id}</b></td><td>${esc(h.hipoteza)}</td><td class="st">${esc(h.rezultat || "–")}</td><td>${IZID(h)}</td></tr>`).join("")}</tbody></table></div>` };
+const PROS_ODLOCITVE = [
+  zivo("Odločitvena analiza", "Drevo modela z utežmi", (M, el) => {
+    const izris = n => { el.innerHTML = drevoUtezi(M, n); };
+    izris("l");
+    el.onclick = e => { const b = e.target.closest(".preklop"); if (b) izris(b.dataset.nacin); };
+  }),
+  zivo("Odločitvena analiza", "Kako dobro model napove leta 2022–2024", (M, el) => {
+    const [mp, ma, os] = M.ujemanje;
+    const h13 = P.hipoteze.find(h => h.tema === "Hierarhični model");
+    el.innerHTML = `<div class="stevilke">${[[mp, "model z utežmi iz podatkov"], [ma, "isti model z ekspertnimi utežmi (AHP)"], [os, "osnova: nevarni bodo tisti, ki so bili do zdaj"]]
+      .map(([u, o]) => `<div class="stevilka"><b>${st(u.rho, 2)}</b><span>${o}</span><small>Spearmanov ρ s hudimi in smrtnimi nesrečami na km 2022–2024</small></div>`).join("")}</div>
+      <p class="uvod">Uteži smo določili na letih 2014–2021, let 2022–2024 (${st(M.n_test)} hudih in smrtnih nesreč na ${st(M.n)} odsekih) model ni videl. Uteži iz podatkov napovejo ${primerjaj(mp.rho, os.rho)} osnova in ${primerjaj(mp.rho, ma.rho)} ekspertne uteži.${h13 && h13.rezultat ? ` Parni bootstrap (${h13.id}): ${esc(h13.rezultat)}.` : ""}</p>`;
+  }),
+  zivo("Odločitvena analiza", "20 najnevarnejših odsekov po modelu", (M, el) => {
+    el.innerHTML = `<div class="plot" id="g-zemljevid-model" style="min-height:420px"></div>
+      <p class="uvod">Na vrhu: ${M.najnevarnejsi.slice(0, 3).map(o => `${o.rang}. ${esc(o.ime)} (${esc(o.odsek)})`).join(", ")}.</p>`;
+    narisiZemljevidModela(M);
+  }),
+  zivo("Odločitvena analiza", "Robustnost: občutljivost uteži", (M, el) => {
+    const obc = obcutljivost(M), najmanj = r => Math.min(r.minus.ostane, r.plus.ostane);
+    el.innerHTML = `<div class="plot" id="g-obc-veje"></div><div class="plot" id="g-obc-param"></div>
+      <p class="uvod">Vsako utež posebej spremenimo (veje za ±${st(D_VEJA, 2)}, parametre za ±${st(D_PARAMETER, 2)}), uteži iz podatkov ostanejo zaklenjene in nesreče 2022–2024 niso uporabljene. Med 20 najnevarnejšimi ostane vsaj ${Math.min(...obc.veje.map(najmanj))} (veje) oziroma ${Math.min(...obc.parametri.map(najmanj))} (parametri) od 20 odsekov.</p>`;
+    narisiObcutljivost(obc);
+  }),
+  zivo("Odločitvena analiza", "Robustnost: Monte Carlo", (M, el) => {
+    if (!M.monte_carlo) { el.innerHTML = '<p class="uvod">Rezultati Monte Carla še niso na voljo.</p>'; return; }
+    el.innerHTML = `<div class="plot" id="g-mc"></div><p class="uvod">10.000 ponovitev. Scenarij A: uteži naključno razpršene okoli uteži iz podatkov. Scenarij B: naključna mešanica uteži AHP in uteži iz podatkov.</p>`;
+    narisiMC(M.monte_carlo);
+  }),
+];
+const PROS_ZAKLJUCEK = zivo("Zaključek", "Kaj smo ugotovili", (M, el) => {
+  const [mp, ma, os] = M.ujemanje, obc = obcutljivost(M);
+  const vrh = M.utezi.slice().sort((a, b) => b.podatki - a.podatki);
+  const brez = M.vrstice.filter(r => r.y === 0).length / M.vrstice.length * 100;
+  const ostane = Math.min(...obc.parametri.map(r => Math.min(r.minus.ostane, r.plus.ostane)));
+  el.innerHTML = `<ol class="tocke">
+      <li><b>Nesreč je vse več, ker je več prometa</b>, tveganje pa pada: umrlih na prevožen kilometer je vsako leto 4,8 % manj.</li>
+      <li><b>Najnevarnejše so glavne in regionalne ceste</b>: hudih in smrtnih nesreč na prevožen kilometer je 5,7- do 6,3-krat več kot na avtocestah.</li>
+      <li><b>Model MAUT z utežmi iz podatkov</b> napove nevarnost odsekov v letih 2022–2024 s ρ = ${st(mp.rho, 2)}, ${primerjaj(mp.rho, os.rho)} osnova (${st(os.rho, 2)}) in ${primerjaj(mp.rho, ma.rho)} ekspertne uteži AHP (${st(ma.rho, 2)}). Največjo težo imata ${esc(vrh[0].parameter)} in ${esc(vrh[1].parameter.toLowerCase())}.</li>
+      <li><b>Seznam najnevarnejših odsekov je robusten</b>: ob spremembi posamezne uteži jih ostane vsaj ${ostane} od 20.</li></ol>
+    <p class="vprasanje"><b>Priporočilo:</b> ukrepe začeti na odsekih z vrha seznama, na primer ${M.najnevarnejsi.slice(0, 3).map(o => `${esc(o.ime)} (${esc(o.odsek)})`).join(", ")}.</p>
+    <p class="uvod">Omejitve: hude nesreče so redke (${st(brez, 0)} % odsekov v letih 2022–2024 nima nobene), ekspertne uteži AHP je določil en ocenjevalec, potek odsekov na zemljevidu je približen.</p>`;
+});
+function zgradiPredstavitev() {
+  const grafi = r => izbor.filter(id => (STRAN_GRAFA[id] || "analiza") === r).map(id => ({ graf: id }));
+  const deli = {
+    problem: [{ html: UVOD[0] }],
+    podatki: [{ html: UVOD[1] }, { html: UVOD[2] }, ...grafi("podatki")],
+    ciscenje: [PROS_POVEZAVA, { html: UVOD[3] }, { html: UVOD[4] }],
+    opisna: grafi("opisna"),
+    analiza: [...grafi("analiza"), { html: UVOD[5] }, PROS_HIPOTEZE],
+    odlocitve: [{ html: UVOD[6] }, ...PROS_ODLOCITVE, ...grafi("odlocitve")],
+    zakljucek: [PROS_ZAKLJUCEK],
+  };
+  return RAZDELKI.flatMap(([k]) => deli[k].map(s => Object.assign({ razdelek: k }, s)));
+}
+
+let prosojnica = 0, prosojnicaPo = null;
 function stranPredstavitev() {
-  const vseh = UVOD.length + izbor.length;
+  const deck = zgradiPredstavitev(), vseh = deck.length;
   prosojnica = Math.max(0, Math.min(prosojnica, vseh - 1));
-  const graf = prosojnica >= UVOD.length ? P.grafi[izbor[prosojnica - UVOD.length]] : null;
+  const s = deck[prosojnica], graf = s.graf ? P.grafi[s.graf] : null;
+  prosojnicaPo = s.po || null;
+  const razdelki = RAZDELKI.filter(([k]) => deck.some(x => x.razdelek === k));
+  let vsebina;
+  if (graf) vsebina = kartica(graf, { veliko: true });
+  else { const h = s.html(); vsebina = `<section class="prosojnica${h.includes('class="kdo"') ? " kolega" : ""}">${h}</section>`; }
   return `<div class="oder">
+    <nav class="razdelki" aria-label="Razdelki predstavitve">${razdelki.map(([k, n], i) => `<button type="button" data-skok="${deck.findIndex(x => x.razdelek === k)}" aria-current="${k === s.razdelek}"><small>${i + 1}</small>${n}</button>`).join("")}</nav>
     <div class="krmilo"><button type="button" id="nazaj">← Nazaj</button><span class="stevec">${prosojnica + 1} / ${vseh}</span><button type="button" id="naprej">Naprej →</button>
       ${graf ? `<button type="button" id="odstrani">Odstrani iz izbora</button>` : ""}<button type="button" id="celozaslonsko">Celozaslonski način</button><button type="button" id="kopiraj">Kopiraj izbor</button></div>
-    ${graf ? kartica(graf, { veliko: true }) : `<section class="prosojnica${UVOD[prosojnica]().includes('class="kdo"') ? " kolega" : ""}">${UVOD[prosojnica]()}</section>`}
-    ${!izbor.length && prosojnica === UVOD.length - 1 ? `<p class="uvod">Za uvodom sledijo izbrani grafi. Pod grafi, ki jih želiš pokazati, klikni <b>Dodaj v predstavitev</b>; z gumbom <b>Kopiraj izbor</b> ga kopiraj v <code>docs/predstavitev.json</code>, pa ga bodo videli vsi.</p>` : ""}</div>`;
+    ${vsebina}</div>`;
 }
 
 // ---------- usmerjanje
@@ -800,7 +883,7 @@ function pokazi() {
     const k = KORAKI[glavni];
     po = (k.podstrani.find(p => p.id === pod) || k.podstrani[0]).po;
   } else if (glavni === "odlocitve") { main.innerHTML = stranOdlocitve(); po = narisiModel; }
-  else if (glavni === "predstavitev") main.innerHTML = stranPredstavitev();
+  else if (glavni === "predstavitev") { main.innerHTML = stranPredstavitev(); po = prosojnicaPo; }
   else main.innerHTML = stranPregled();
   const aktiven = KORAKI[glavni] || ["odlocitve", "predstavitev"].includes(glavni) ? glavni : "pregled";
   $("#meni").querySelectorAll("a").forEach(a => a.setAttribute("aria-current", a.getAttribute("href") === "#" + aktiven ? "page" : "false"));
@@ -829,9 +912,11 @@ document.addEventListener("click", e => {
     z.querySelector("span").textContent = da ? "V predstavitvi" : "Dodaj v predstavitev";
     return;
   }
+  const skok = e.target.closest("[data-skok]");
+  if (skok) { prosojnica = Number(skok.dataset.skok); pokazi(); return; }
   if (e.target.id === "naprej") premakni(1);
   if (e.target.id === "nazaj") premakni(-1);
-  if (e.target.id === "odstrani") { izbor.splice(prosojnica - UVOD.length, 1); shraniIzbor(); pokazi(); }
+  if (e.target.id === "odstrani") { const s = zgradiPredstavitev()[prosojnica]; if (s && s.graf) { izbor = izbor.filter(x => x !== s.graf); shraniIzbor(); } pokazi(); }
   if (e.target.id === "kopiraj") {
     const besedilo = JSON.stringify(izbor);
     const gumb = e.target;
@@ -841,7 +926,7 @@ document.addEventListener("click", e => {
   }
   if (e.target.id === "celozaslonsko") { const p = document.documentElement.requestFullscreen?.(); if (p) p.catch(() => {}); }
 });
-function premakni(k) { const vseh = UVOD.length + izbor.length; prosojnica = (prosojnica + k + vseh) % vseh; pokazi(); }
+function premakni(k) { const vseh = zgradiPredstavitev().length; prosojnica = (prosojnica + k + vseh) % vseh; pokazi(); }
 document.addEventListener("keydown", e => {
   if (location.hash !== "#predstavitev") return;
   if (e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); premakni(1); }
