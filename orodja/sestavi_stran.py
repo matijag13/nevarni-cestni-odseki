@@ -18,21 +18,22 @@ STRANI = {
         ("cas", "Nesreče skozi čas", "Število nesreč in posledic po letih, mesecih, dnevih in urah.", [1, 2, 3, 4]),
         ("promet", "Promet", "Prevoženi kilometri na državnih cestah in tveganje na kilometer po skupinah cest.", [5, 6, 7]),
         ("okoliscine", "Okoliščine nesreč", "Tipi in vzroki nesreč, vreme in stanje vozišča.", [28, 29, 30, 31, 32]),
-        ("udelezenci", "Udeleženci in vozniki", "Starost, spol in vozilo voznikov, alkohol, poškodbe in vozniki začetniki.", [46, 47, 48, 50, 51, 52, 53, 54, 55, 61]),
+        ("udelezenci", "Udeleženci in vozniki", "Starost, spol in vozilo voznikov, alkohol, poškodbe in vozniki začetniki.", [49, 50, 51, 53, 54, 55, 56, 57, 58, 64]),
     ],
     "analiza": [
         ("odseki", "Nevarni odseki", "Kateri odseki imajo več nesreč, kot bi jih pričakovali glede na promet, dolžino in kategorijo ceste (empirična Bayesova ocena).", [8, 9, 10, 11, 12, 13, 14, 15, 16]),
         ("gruce", "Gruče odsekov", "Odseki, razvrščeni v štiri skupine po prometu, dolžini in vrstah nesreč (K-means, Wardova metoda, PCA).", [33, 34, 35, 36, 37, 38, 40, 39]),
-        ("regije", "Regije", "Primerjava 12 statističnih regij na prebivalca, na prevožene kilometre, po gručah in po voznikih.", [17, 18, 19, 20, 21, 22, 42, 43, 44, 45, 62, 63]),
-        ("vozniki", "Vozniki in tveganje", "Kateri vozniki povzročajo nesreče in kdaj so posledice najhujše.", [49, 56, 57, 58, 59, 60]),
-        ("primerjava", "Primerjava z obstoječimi analizami", "Naše številke ob poročilih AVP in SURS, medijih in znanstvenem članku.", [23, 24, 64]),
+        ("regije", "Regije", "Primerjava 12 statističnih regij na prebivalca, na prevožene kilometre, po gručah in po voznikih.", [17, 18, 19, 20, 21, 22, 42, 43, 44, 45, 65, 66, 67]),
+        ("vozniki", "Vozniki in tveganje", "Kateri vozniki povzročajo nesreče in kdaj so posledice najhujše.", [52, 59, 60, 61, 62, 63]),
+        ("primerjava", "Primerjava z obstoječimi analizami", "Naše številke ob poročilih AVP in SURS, medijih in znanstvenem članku.", [23, 24, 68]),
         ("hipoteze", "Hipoteze in statistični testi", "Dvanajst hipotez, izbrani testi in odločitve.", [25, 26, 27]),
     ],
     "podatki": [("regije-meje", "Meje statističnih regij", "", [41])],
+    "odlocitve": [("grafi", "Grafi modela iz zvezkov", "Funkcije koristnosti, primerjava uteži AHP in uteži iz podatkov ter Monte Carlo, kot so v zvezkih Vollmeier in Labas.", [46, 47, 48, 69, 70])],
 }
 PREGLED = [1, 7, 17]
-TRI = {8, 9, 14, 15, 16, 17, 19, 20, 21, 22, 23, 26, 35, 36, 37, 39, 40, 43, 44, 45, 49, 52, 56, 57, 58, 59, 60, 62, 63}
-ENA = {1, 2, 28, 29, 41, 47}
+TRI = {8, 9, 14, 15, 16, 17, 19, 20, 21, 22, 23, 26, 35, 36, 37, 39, 40, 43, 44, 45, 52, 55, 59, 60, 61, 62, 63, 65, 66, 67}
+ENA = {1, 2, 28, 29, 41, 50}
 assert sorted(i for sek in STRANI.values() for *_, ids in sek for i in ids) == list(range(1, len(k) + 1)), "vsak graf mora biti na natanko eni strani"
 
 
@@ -90,11 +91,17 @@ for n, e in enumerate(k, 1):
             naslov = {15: "Odseki po indeksu tveganja, 20 najnevarnejših, smrtne nesreče in gostota",
                       16: "Gostota nesreč po letih", 22: "Trije najnevarnejši odseki v vsaki regiji"}[n]
     else:
-        m = re.match(r"(Graf \d+|\d+\.)\s*:?\s*(.*)", naslov)
+        m = re.match(r"(Graf \d+[a-z]?|\d+\.)\s*:?\s*(.*)", naslov)
         ref = f"zvezek {e['avtor']}, " + ((m.group(1).rstrip(".").lower() if m.group(1).startswith("Graf") else "regije " + m.group(1).rstrip(".")) if m else "regije")
         naslov = m.group(2) if m else naslov
-    if n == 64:
+    if n == 68:
         naslov, ref = "Primerjava naših kazalnikov z uradnimi analizami in literaturo", "zvezek Labas, primerjava z literaturo"
+    # grafi hierarhičnega modela iz zvezkov kolegov (njihovi naslovi niso v obliki "Graf N")
+    naslov, ref = {46: ("Porazdelitev parametrov okoliščin z mejami ocen 1–5", "zvezek Vollmeier, funkcije koristnosti"),
+                   47: ("Globalne uteži AHP in uteži iz podatkov", "zvezek Vollmeier, primerjava uteži"),
+                   48: ("Ocena nevarnosti odsekov z utežmi AHP in z utežmi iz podatkov", "zvezek Vollmeier, primerjava uteži"),
+                   69: ("Porazdelitev parametrov udeležencev z mejami ocen 1–5", "zvezek Labas, 5.2 funkcije koristnosti"),
+                   70: ("Monte Carlo: verjetnost, da je odsek med 20 najnevarnejšimi", "zvezek Labas, 5.3 Monte Carlo")}.get(n, (naslov, ref))
     kljuc = (e["avtor"], naslov)
     ponovitve[kljuc] = ponovitve.get(kljuc, 0) + 1
     opis = povzetek(e["ugotovitve"]) if e["ugotovitve"] else ""

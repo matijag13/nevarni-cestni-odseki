@@ -486,6 +486,7 @@ function stranOdlocitve() {
       <p class="uvod">Na katerih odsekih državnih cest najprej ukrepati? Iz podatkov smo izpeljali hierarhični model nevarnosti odseka (MAUT) s 16 parametri v štirih vejah. Uteži smo določili iz tega, kje so se hude nesreče res zgodile, in jih primerjali z ekspertnimi utežmi (AHP). Z modelom smo napovedali nevarnost odsekov za leta 2022–2024, ki jih model ni videl.</p></div>
     <div class="blok"><h2>Drevo modela z utežmi</h2><div id="drevo-utezi" class="blok">${drevoModela()}</div></div>
     <div id="model-rezultati" style="display:contents"><div class="nalaganje">Nalagam rezultate modela …</div></div>
+    ${(P.strani.odlocitve || []).map(s => `<div class="blok"><h2>${esc(s.naslov)}</h2>${s.opis ? `<p class="uvod">${esc(s.opis)}</p>` : ""}${kartice(s.grafi)}</div>`).join("")}
     <div class="blok"><h2>Kako smo ga zgradili</h2>${korakiModela()}</div>
     <div id="model-dodatno" style="display:contents"></div></div>`;
 }
