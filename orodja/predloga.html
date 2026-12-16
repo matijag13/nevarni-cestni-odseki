@@ -200,6 +200,10 @@ td.st, th.st { font-variant-numeric: tabular-nums; text-align: right; white-spac
 .wut.ahp i s { background: #9d9c93; }
 .wut b { font-weight: 600; color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
 .wut.wnic b { color: var(--muted); font-weight: 400; }
+#g-zemljevid-model { position: relative; z-index: 0; isolation: isolate; }
+.rang-oznaka { width: 22px; height: 22px; border-radius: 11px; background: #b3261e; color: #fff; font: 600 11px/20px var(--font); text-align: center; border: 1px solid #fff; }
+.legenda-karte { background: rgba(255, 255, 255, .94); padding: 6px 10px; border-radius: 6px; font: .78rem/1.8 var(--font); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .15); }
+.legenda-karte i { display: inline-block; width: 18px; height: 3px; margin-right: 7px; vertical-align: middle; border-radius: 2px; }
 @media (max-width: 860px) {
   .wveje { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 0; }
   .wdrevo .koren { margin-bottom: 14px; }
@@ -440,7 +444,7 @@ const KORAKI_MODELA = [
   ["Uteži iz podatkov", "Ocene iz let 2014–2018, cilj so hude in smrtne nesreče na km v letih 2019–2021. Uteži poišče nenegativna linearna regresija, zato model pri učenju ne vidi odgovora."],
   ["Uteži AHP", "Za primerjavo ekspertne uteži: 32 primerjav po parih na lestvici od 1 do 9, CR pod 0,10 v vseh matrikah."],
   ["Napoved", "Ocene iz let 2014–2021 z utežmi iz podatkov, preverjene na hudih in smrtnih nesrečah v letih 2022–2024, ki jih model ni videl."],
-  ["Robustnost", "Monte Carlo: kateri odseki ostanejo med 20 najnevarnejšimi, ko uteži spreminjamo."],
+  ["Robustnost", "Monte Carlo in analiza občutljivosti posameznih uteži: kateri odseki ostanejo med 20 najnevarnejšimi, ko uteži spreminjamo."],
 ];
 const korakiModela = () => `<ol class="koraki-modela">${KORAKI_MODELA.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join("")}</ol>`;
 
@@ -482,7 +486,8 @@ function stranOdlocitve() {
       <p class="uvod">Na katerih odsekih državnih cest najprej ukrepati? Iz podatkov smo izpeljali hierarhični model nevarnosti odseka (MAUT) s 16 parametri v štirih vejah. Uteži smo določili iz tega, kje so se hude nesreče res zgodile, in jih primerjali z ekspertnimi utežmi (AHP). Z modelom smo napovedali nevarnost odsekov za leta 2022–2024, ki jih model ni videl.</p></div>
     <div class="blok"><h2>Drevo modela z utežmi</h2><div id="drevo-utezi" class="blok">${drevoModela()}</div></div>
     <div id="model-rezultati" style="display:contents"><div class="nalaganje">Nalagam rezultate modela …</div></div>
-    <div class="blok"><h2>Kako smo ga zgradili</h2>${korakiModela()}</div></div>`;
+    <div class="blok"><h2>Kako smo ga zgradili</h2>${korakiModela()}</div>
+    <div id="model-dodatno" style="display:contents"></div></div>`;
 }
 
 // Rezultati modela se izračunajo ob odprtju strani iz datotek v mapi model/ na GitHubu.
@@ -537,7 +542,7 @@ function izracunajModel([ocene, napoved, wp, wa, odseki, mcVrstice]) {
   const o = ocene.map(r => {
     const k = kljucOdseka(r), n = nap.get(k), d = ods.get(k);
     return n && d ? { k, ime: naslovno(d.ime), skupina: d.skupina, km: +d.km, model: +n.ocena_modela, osnova: +n.ocena_osnove, y: +n.hude_test_na_km,
-      ahp: utezi.reduce((s, u) => s + u.ahp * +r[u.stolpec], 0) } : null;
+      ahp: utezi.reduce((s, u) => s + u.ahp * +r[u.stolpec], 0), x: utezi.map(u => +r[u.stolpec]) } : null;
   }).filter(Boolean);
   const y = o.map(r => r.y), vrhY = vrh20(y);
   const ujemi = (kaj, opis, kljuc) => { const x = o.map(r => r[kljuc]); return { kaj, opis, rho: spearman(x, y), zadetki: [...vrh20(x)].filter(i => vrhY.has(i)).length }; };
@@ -550,7 +555,7 @@ function izracunajModel([ocene, napoved, wp, wa, odseki, mcVrstice]) {
     monte_carlo = mcVrstice.map(r => { const d = ods.get(kljucOdseka(r)); return { odsek: kljucOdseka(r) + (d ? " " + naslovno(d.ime) : ""), a: +r.p_top20_a, b: +r.p_top20_b }; })
       .filter(r => !isNaN(r.a) && !isNaN(r.b)).sort((p, q) => Math.max(q.a, q.b) - Math.max(p.a, p.b)).slice(0, 25);
   }
-  return { utezi, veje, n: o.length, n_test: o.reduce((s, r) => s + Math.round(r.y * r.km), 0), najnevarnejsi, monte_carlo,
+  return { utezi, veje, vrstice: o, n: o.length, n_test: o.reduce((s, r) => s + Math.round(r.y * r.km), 0), najnevarnejsi, monte_carlo,
     ujemanje: [ujemi("Model, uteži iz podatkov", "napoved modela", "model"), ujemi("Model, uteži AHP", "isti model z ekspertnimi utežmi", "ahp"),
       ujemi("Osnova", "hude in smrtne nesreče na km 2014–2021", "osnova")] };
 }
@@ -589,6 +594,13 @@ function narisiModel() {
       drevo.onclick = e => { const b = e.target.closest(".preklop"); if (b) izris(b.dataset.nacin); };
     }
     if (mc) narisiMC(mc);
+    const dodatno = $("#model-dodatno");
+    if (dodatno) {
+      const obc = obcutljivost(M);
+      dodatno.innerHTML = vsebinaDodatno(obc);
+      narisiZemljevidModela(M);
+      narisiObcutljivost(obc);
+    }
   }).catch(() => { if (document.body.contains(el)) el.innerHTML = '<div class="nalaganje">Rezultatov modela ni bilo mogoče naložiti.</div>'; });
 }
 const vrsticaUtezi = (oznaka, w, razred) => `<div class="wut ${razred}${w === 0 ? " wnic" : ""}"><span>${oznaka}</span><i><s style="width:${(w * 100).toFixed(1)}%"></s></i><b>${st(w, 2)}</b></div>`;
@@ -608,6 +620,96 @@ function drevoUtezi(M, nacin) {
     <p class="uvod">${g ? "Globalna utež parametra je utež veje krat njegova utež znotraj veje; vsota vseh 16 je 1." : "Utež veje pove njen delež v oceni nevarnosti, utež parametra pa njegov delež znotraj veje; na vsaki ravni je vsota 1."}
       Uteži iz podatkov poišče nenegativna regresija na letih 2014–2021${nic.length ? `; ${nic.length === 1 ? "parametru" : nic.length + " parametrom"} je dala 0 (${esc(nic.join(", "))}), ker ob ostalih ne izboljšajo razvrstitve odsekov` : ""}.
       Uteži AHP so iz primerjav po parih na lestvici od 1 do 9, razmerje skladnosti CR je v vseh matrikah ${st(cr, 2)} ali manj.</p>`;
+}
+// ---------- Zemljevid 20 najnevarnejših po modelu (potek odsekov: orodja/izvozi_potek.py)
+let potekOdsekov = null, leaflet = null;
+function naloziLeaflet() {
+  if (window.L) return Promise.resolve(window.L);
+  if (!leaflet) leaflet = new Promise((ok, napaka) => {
+    const css = document.createElement("link");
+    css.rel = "stylesheet"; css.href = "https://cdn.jsdelivr.net/npm/leaflet@1.9.3/dist/leaflet.css";
+    document.head.appendChild(css);
+    const js = document.createElement("script");
+    js.src = "https://cdn.jsdelivr.net/npm/leaflet@1.9.3/dist/leaflet.js";
+    js.onload = () => ok(window.L); js.onerror = napaka;
+    document.head.appendChild(js);
+  });
+  return leaflet;
+}
+function narisiZemljevidModela(M) {
+  if (!potekOdsekov) potekOdsekov = fetch("odseki_potek.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+  Promise.all([potekOdsekov, naloziLeaflet()]).then(([potek, L]) => {
+    const el = document.getElementById("g-zemljevid-model");
+    if (!el) return;
+    el.innerHTML = "";
+    el.style.height = (el.clientWidth < 600 ? 420 : 560) + "px";
+    const karta = L.map(el, { scrollWheelZoom: false, zoomSnap: 0.25 });
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+      { attribution: "Esri, HERE, Garmin, FAO, NOAA, USGS", maxZoom: 16 }).addTo(karta);
+    L.polyline(Object.values(potek).filter(p => p.length > 1), { color: "#a9a79d", weight: 1.5, opacity: 0.9, interactive: false }).addTo(karta);
+    M.najnevarnejsi.filter(o => potek[o.odsek]).reverse().forEach(o => {
+      const p = potek[o.odsek];
+      const opis = `<b>${o.rang}. ${esc(o.odsek)} ${esc(o.ime)}</b><br>${esc(o.skupina)}, ${st(o.km, 1)} km<br>Ocena modela: ${st(o.ocena, 2)}<br>Hude in smrtne 2014–2021: ${o.hude_ucno}<br>Hude in smrtne 2022–2024: ${o.hude_test}`;
+      if (p.length > 1) L.polyline(p, { color: "#b3261e", weight: 6, opacity: 0.95 }).bindTooltip(opis, { sticky: true }).addTo(karta);
+      L.marker(p[Math.floor(p.length / 2)], { icon: L.divIcon({ className: "", iconSize: [22, 22], iconAnchor: [11, 11], html: `<div class="rang-oznaka">${o.rang}</div>` }) })
+        .bindTooltip(opis).addTo(karta);
+    });
+    const legenda = L.control({ position: "topright" });
+    legenda.onAdd = () => { const d = L.DomUtil.create("div", "legenda-karte"); d.innerHTML = '<div><i style="background:#b3261e;height:5px"></i>20 najnevarnejših po modelu</div><div><i style="background:#a9a79d"></i>ostali odseki</div>'; return d; };
+    legenda.addTo(karta);
+    karta.fitBounds([[45.42, 13.38], [46.88, 16.6]]);
+  }).catch(() => { const el = document.getElementById("g-zemljevid-model"); if (el) el.innerHTML = '<div class="nalaganje">Zemljevida ni bilo mogoče naložiti.</div>'; });
+}
+
+// ---------- Analiza občutljivosti: uteži iz podatkov ostanejo zaklenjene, primerjamo samo razvrstitve modela med sabo (brez nesreč 2022–2024)
+const D_PARAMETER = 0.05, D_VEJA = 0.10;
+function obcutljivost(M) {
+  const X = M.vrstice.map(r => r.x);
+  const ocene = w => X.map(x => x.reduce((s, v, k) => s + w[k] * v, 0));
+  const w0 = M.utezi.map(u => u.podatki), s0 = ocene(w0), top0 = vrh20(s0);
+  const primerjaj = w => { const s = ocene(w); return { ostane: [...vrh20(s)].filter(i => top0.has(i)).length, rho: spearman(s, s0) }; };
+  // utež k premaknemo za d, ostale sorazmerno prilagodimo, da je vsota 1
+  const premik = (w, k, d) => { const nova = Math.min(1, Math.max(0, w[k] + d)), ost = 1 - w[k]; return w.map((x, j) => j === k ? nova : ost > 0 ? x * (1 - nova) / ost : 0); };
+  const parametri = M.utezi.map((u, k) => ({ ime: u.parameter, veja: u.veja, w: w0[k], minus: primerjaj(premik(w0, k, -D_PARAMETER)), plus: primerjaj(premik(w0, k, D_PARAMETER)) }));
+  const bw0 = M.veje.map(v => v.podatki);
+  const poVejah = bw => M.utezi.map(u => bw[M.veje.findIndex(v => v.veja === u.veja)] * u.podatki_l);
+  const veje = M.veje.map((v, k) => ({ ime: v.veja, w: bw0[k], minus: primerjaj(poVejah(premik(bw0, k, -D_VEJA))), plus: primerjaj(poVejah(premik(bw0, k, D_VEJA))) }));
+  return { parametri, veje };
+}
+function vsebinaDodatno(obc) {
+  const vse = [...obc.parametri, ...obc.veje];
+  const najmanj = r => Math.min(r.minus.ostane, r.plus.ostane);
+  const p = obc.parametri.slice().sort((a, b) => najmanj(a) - najmanj(b))[0], v = obc.veje.slice().sort((a, b) => najmanj(a) - najmanj(b))[0];
+  const minP = Math.min(...obc.parametri.map(najmanj)), minV = Math.min(...obc.veje.map(najmanj));
+  const rhoMin = Math.min(...vse.flatMap(r => [r.minus.rho, r.plus.rho]));
+  return `
+    <div class="blok"><h2>20 najnevarnejših odsekov po modelu na zemljevidu</h2>
+      <div class="okvir"><div class="plot" id="g-zemljevid-model" style="min-height:420px"><div class="nalaganje">Nalagam zemljevid …</div></div></div>
+      <p class="uvod">Rdeči so odseki iz tabele zgoraj, številka je njihovo mesto. Potek odseka je narisan iz koordinat nesreč, zato je pri odsekih z malo nesrečami le približen. Seznam se razlikuje od 20 odsekov z najvišjim indeksom tveganja na strani Analiza, ker model poleg presežka nesreč upošteva še promet, dolžino odseka in udeležence.</p></div>
+    <div class="blok"><h2>Analiza občutljivosti uteži</h2>
+      <p class="uvod">Ali je seznam 20 najnevarnejših odvisen od natančnih vrednosti uteži? Vsako utež posebej povečamo in zmanjšamo (parametre za ${st(D_PARAMETER, 2)}, veje za ${st(D_VEJA, 2)}), ostale sorazmerno prilagodimo, da je vsota še vedno 1, in preštejemo, koliko od 20 odsekov ostane na seznamu. Analizo smo naredili po tem, ko so bile uteži iz podatkov določene. Uteži ne spreminja in ne uporablja nesreč iz let 2022–2024, zato ne vpliva na preverjanje napovedi.</p>
+      <div class="okvir"><h3>Parametri: utež ${st(-D_PARAMETER, 2)} in +${st(D_PARAMETER, 2)}</h3><div class="plot" id="g-obc-param" style="min-height:${90 + obc.parametri.length * 28}px"></div></div>
+      <div class="okvir"><h3>Veje: utež ${st(-D_VEJA, 2)} in +${st(D_VEJA, 2)}</h3><div class="plot" id="g-obc-veje" style="min-height:${90 + obc.veje.length * 34}px"></div></div>
+      <p class="uvod">Ob spremembi uteži enega parametra ostane na seznamu vsaj ${minP} od 20 odsekov; najbolj občutljiva je utež parametra ${esc(p.ime.toLowerCase())}. Ob spremembi uteži ene veje jih ostane vsaj ${minV}, najbolj pri veji ${esc(v.ime.toLowerCase())}. Razvrstitev vseh 964 odsekov se skoraj ne spremeni (Spearmanov ρ z izhodiščno razvrstitvijo je vsaj ${st(rhoMin, 3)}), spreminja se predvsem vrh seznama, kjer so razlike med odseki majhne. Robustnost ob hkratnem spreminjanju vseh uteži preverja Monte Carlo zgoraj.</p></div>`;
+}
+function narisiObcutljivost(obc) {
+  const narisi = (id, vrstice, d) => {
+    const ozek = document.getElementById(id).clientWidth < 600;
+    const r = vrstice.slice().sort((a, b) => Math.min(a.minus.ostane, a.plus.ostane) - Math.min(b.minus.ostane, b.plus.ostane) || b.w - a.w);
+    const y = r.map(x => x.ime), lx = [], ly = [];
+    r.forEach(x => { lx.push(x.minus.ostane, x.plus.ostane, null); ly.push(x.ime, x.ime, null); });
+    const tocke = (ime, k, barva, znak) => ({ type: "scatter", mode: "markers", name: ime, y, x: r.map(x => x[k].ostane), marker: { size: 11, color: barva, line: { width: 2, color: "#ffffff" } },
+      customdata: r.map(x => [x.w, x[k].rho]), hovertemplate: `%{y}<br>utež %{customdata[0]:.3f} ${znak} ${st(d, 2)}<br>ostane %{x} od 20<br>ρ z izhodiščem %{customdata[1]:.3f}<extra></extra>` });
+    Plotly.newPlot(id, [
+      { type: "scatter", mode: "lines", x: lx, y: ly, line: { color: "#cfd4d9", width: 3 }, hoverinfo: "skip", showlegend: false },
+      tocke(`utež −${st(d, 2)}`, "minus", "#9d9c93", "−"), tocke(`utež +${st(d, 2)}`, "plus", "#2a78d6", "+")],
+      Object.assign({}, OSNOVA, { height: 90 + r.length * (r.length > 6 ? 28 : 34), margin: { l: 20, r: 20, t: 30, b: 50 },
+        font: Object.assign({}, OSNOVA.font, { size: ozek ? 11 : 13 }),
+        xaxis: Object.assign({}, OSNOVA.xaxis, { title: { text: ozek ? "Ostane od 20" : "Odsekov od 20, ki ostanejo med najnevarnejšimi" }, range: [-0.5, 20.8], dtick: ozek ? 5 : 2 }),
+        yaxis: { autorange: "reversed", showline: false, automargin: true, gridcolor: "#f1f2f4" } }), PLOTLY_NASTAVITVE);
+  };
+  narisi("g-obc-param", obc.parametri, D_PARAMETER);
+  narisi("g-obc-veje", obc.veje, D_VEJA);
 }
 function narisiMC(o) {
   const sled = (ime, k, barva) => ({ type: "bar", orientation: "h", name: ime, y: o.map(r => r.odsek), x: o.map(r => r[k] * 100), marker: { color: barva },
