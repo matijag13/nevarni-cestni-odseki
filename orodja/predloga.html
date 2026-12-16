@@ -170,6 +170,43 @@ td.st, th.st { font-variant-numeric: tabular-nums; text-align: right; white-spac
 .veja ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: .88rem; }
 .veja li { border-left: 2px solid var(--line-strong); padding-left: 8px; }
 .veja small { color: var(--muted); font-size: .78rem; }
+/* Drevo modela z utežmi */
+.preklop { font-size: .82rem; border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 999px; padding: 5px 11px; cursor: pointer; }
+.preklop[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.legenda { display: inline-flex; align-items: center; gap: 6px; font-size: .82rem; color: var(--muted); margin-left: 10px; }
+.legenda i { width: 14px; height: 6px; border-radius: 3px; display: inline-block; }
+.wdrevo { display: grid; }
+.wdrevo .koren { position: relative; margin-bottom: 22px; }
+.wdrevo .koren::after { content: ""; position: absolute; left: 50%; top: 100%; height: 22px; border-left: 1.5px solid var(--line-strong); }
+.wveje { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.wveja { position: relative; padding: 22px 6px 0; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.wveja::before { content: ""; position: absolute; top: 0; left: 0; right: 0; border-top: 1.5px solid var(--line-strong); }
+.wveja:first-child::before { left: 50%; }
+.wveja:last-child::before { right: 50%; }
+.wveja::after { content: ""; position: absolute; top: 0; left: 50%; height: 22px; border-left: 1.5px solid var(--line-strong); }
+.wvozel { border: 1px solid var(--line); border-radius: var(--r); padding: 8px 10px; background: var(--bg); display: grid; gap: 4px; min-width: 0; }
+.wveja > .wvozel { border-color: var(--ink); padding: 10px 12px; }
+.wvozel h3 { font-size: .95rem; }
+.wvozel .ime { font-size: .86rem; line-height: 1.3; }
+.wlisti { list-style: none; margin: 0 0 0 12px; padding: 0 0 0 14px; display: grid; gap: 8px; }
+.wlisti li { position: relative; }
+.wlisti li::before { content: ""; position: absolute; left: -15px; top: 16px; width: 14px; border-top: 1.5px solid var(--line-strong); }
+.wlisti li::after { content: ""; position: absolute; left: -15px; top: -9px; bottom: -1px; border-left: 1.5px solid var(--line-strong); }
+.wlisti li:first-child::after { top: -11px; }
+.wlisti li:last-child::after { bottom: auto; height: 27px; }
+.wut { display: grid; grid-template-columns: 50px minmax(0, 1fr) 34px; align-items: center; gap: 6px; font-size: .74rem; color: var(--muted); }
+.wut i { display: block; height: 6px; border-radius: 3px; background: var(--surface); position: relative; overflow: hidden; }
+.wut i s { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: #2a78d6; }
+.wut.ahp i s { background: #9d9c93; }
+.wut b { font-weight: 600; color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
+.wut.wnic b { color: var(--muted); font-weight: 400; }
+@media (max-width: 860px) {
+  .wveje { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 0; }
+  .wdrevo .koren { margin-bottom: 14px; }
+  .wdrevo .koren::after, .wveja::before, .wveja::after { display: none; }
+  .wveja { padding-top: 0; }
+}
+@media (max-width: 520px) { .wveje { grid-template-columns: minmax(0, 1fr); } }
 .koraki-modela { counter-reset: km; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
 .koraki-modela li { counter-increment: km; border-top: 2px solid var(--ink); padding-top: 10px; display: grid; gap: 4px; align-content: start; font-size: .9rem; }
 .koraki-modela li::before { content: counter(km); font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -443,7 +480,7 @@ function stranKorak(kljuc, podId) {
 function stranOdlocitve() {
   return `<div class="stolpec"><div class="naslov-strani"><span class="oznaka">Korak 4</span><h1>Odločitvena analiza</h1>
       <p class="uvod">Na katerih odsekih državnih cest najprej ukrepati? Iz podatkov smo izpeljali hierarhični model nevarnosti odseka (MAUT) s 16 parametri v štirih vejah. Uteži smo določili iz tega, kje so se hude nesreče res zgodile, in jih primerjali z ekspertnimi utežmi (AHP). Z modelom smo napovedali nevarnost odsekov za leta 2022–2024, ki jih model ni videl.</p></div>
-    <div class="blok"><h2>Drevo modela</h2>${drevoModela()}</div>
+    <div class="blok"><h2>Drevo modela z utežmi</h2><div id="drevo-utezi" class="blok">${drevoModela()}</div></div>
     <div id="model-rezultati" style="display:contents"><div class="nalaganje">Nalagam rezultate modela …</div></div>
     <div class="blok"><h2>Kako smo ga zgradili</h2>${korakiModela()}</div></div>`;
 }
@@ -491,7 +528,8 @@ function izracunajModel([ocene, napoved, wp, wa, odseki, mcVrstice]) {
   const nap = new Map(napoved.map(r => [kljucOdseka(r), r])), ods = new Map(odseki.map(r => [kljucOdseka(r), r]));
   const ahp = new Map(wa.map(r => [r.parameter, r]));
   const utezi = wp.filter(r => r.veja !== "Glavne veje").map(r => ({ veja: r.veja, parameter: r.parameter, stolpec: r.stolpec,
-    podatki: +r.utez_globalna, ahp: ahp.has(r.parameter) ? +ahp.get(r.parameter).utez_globalna : 0 }));
+    podatki: +r.utez_globalna, ahp: ahp.has(r.parameter) ? +ahp.get(r.parameter).utez_globalna : 0,
+    podatki_l: +r.utez_lokalna, ahp_l: ahp.has(r.parameter) ? +ahp.get(r.parameter).utez_lokalna : 0 }));
   const veje = wp.filter(r => r.veja === "Glavne veje").map(r => {
     const a = wa.filter(x => x.veja === r.parameter);
     return { veja: r.parameter, podatki: +r.utez_globalna, ahp: a.reduce((s, x) => s + +x.utez_globalna, 0), cr: Math.max(0, ...a.map(x => +x.cr || 0)) };
@@ -527,7 +565,6 @@ function narisiModel() {
     const h13 = P.hipoteze.find(h => h.tema === "Hierarhični model");
     const test = h13 && h13.rezultat ? `Parni bootstrap test proti osnovi (${h13.id}): ${esc(h13.rezultat)}, hipoteza ${esc(h13.odlocitev)}.`
       : `Ali je razlika med modelom in osnovo statistično značilna, preverja parni bootstrap test${h13 ? ` (${h13.id})` : ""}.`;
-    const nic = M.utezi.filter(u => u.podatki === 0).map(u => u.parameter.toLowerCase());
     const mc = M.monte_carlo;
     el.innerHTML = `
     <div class="blok"><h2>Kako dobro model napove leta 2022–2024</h2>
@@ -537,11 +574,6 @@ function narisiModel() {
         <div class="stevilka"><b>${st(os.rho, 2)}</b><span>osnova: nevarni bodo tisti, ki so bili do zdaj</span><small>${esc(os.opis)}</small></div>
       </div>
       <p class="uvod">${test} Hude nesreče so redke: polovica odsekov v treh letih nima nobene, zato je tudi najboljša možna razvrstitev daleč od ρ = 1. Med 20 odseki z največ hudimi nesrečami na km model zadene ${mp.zadetki}, osnova ${os.zadetki}; na vrhu te lestvice so večinoma kratki odseki z eno samo hudo nesrečo.</p></div>
-    <div class="blok"><h2>Uteži: podatki in eksperti</h2>
-      <div class="okvir"><h3>Globalne uteži 16 parametrov</h3><div class="plot" id="g-utezi" style="min-height:640px"></div></div>
-      <div class="tabela"><table><thead><tr><th>Veja</th><th class="st">Uteži iz podatkov</th><th class="st">Uteži AHP</th><th class="st">CR (AHP)</th></tr></thead><tbody>
-        ${M.veje.map(v => `<tr><td>${esc(v.veja)}</td><td class="st">${st(v.podatki, 2)}</td><td class="st">${st(v.ahp, 2)}</td><td class="st">${st(v.cr, 2)}</td></tr>`).join("")}</tbody></table></div>
-      ${nic.length ? `<p class="uvod">Uteži iz podatkov so ${nic.length === 1 ? "parametru" : nic.length + " parametrom"} dale 0 (${esc(nic.join(", "))}): ob ostalih ne izboljšajo razvrstitve odsekov.</p>` : ""}</div>
     <div class="blok"><h2>20 najnevarnejših odsekov po modelu</h2>
       <div class="tabela"><table><thead><tr><th class="st">#</th><th>Odsek</th><th>Skupina cest</th><th class="st">km</th><th class="st">Ocena modela</th><th class="st">Hude in smrtne 2014–2021</th><th class="st">Hude in smrtne 2022–2024</th></tr></thead><tbody>
         ${M.najnevarnejsi.map(o => `<tr><td class="st">${o.rang}</td><td><b>${esc(o.odsek)}</b> ${esc(o.ime)}</td><td>${esc(o.skupina)}</td><td class="st">${st(o.km, 1)}</td><td class="st">${st(o.ocena, 2)}</td><td class="st">${o.hude_ucno}</td><td class="st">${o.hude_test}</td></tr>`).join("")}</tbody></table></div>
@@ -550,19 +582,32 @@ function narisiModel() {
       ${mc ? `<div class="okvir"><h3>Verjetnost, da je odsek med 20 najnevarnejšimi, v 10.000 ponovitvah</h3><div class="plot" id="g-mc" style="min-height:${120 + mc.length * 26}px"></div></div>
         <p class="uvod">Scenarij A: uteži naključno razpršene okoli uteži iz podatkov. Scenarij B: uteži so naključna mešanica uteži AHP in uteži iz podatkov.</p>`
       : `<p class="uvod">Rezultati Monte Carla še niso na voljo.</p>`}</div>`;
-    narisiUtezi(M);
+    const drevo = $("#drevo-utezi");
+    if (drevo) {
+      const izris = nacin => { drevo.innerHTML = drevoUtezi(M, nacin); };
+      izris("l");
+      drevo.onclick = e => { const b = e.target.closest(".preklop"); if (b) izris(b.dataset.nacin); };
+    }
     if (mc) narisiMC(mc);
   }).catch(() => { if (document.body.contains(el)) el.innerHTML = '<div class="nalaganje">Rezultatov modela ni bilo mogoče naložiti.</div>'; });
 }
-function narisiUtezi(M) {
-  const u = M.utezi;
-  const y = [u.map(r => r.veja), u.map(r => r.parameter)];
-  const sled = (ime, k, barva) => ({ type: "bar", orientation: "h", name: ime, y, x: u.map(r => r[k]), marker: { color: barva },
-    hovertemplate: `%{y}<br>${ime}: %{x:.3f}<extra></extra>` });
-  Plotly.newPlot("g-utezi", [sled("Uteži iz podatkov", "podatki", "#2a78d6"), sled("Uteži AHP", "ahp", "#c3c2b7")],
-    Object.assign({}, OSNOVA, { barmode: "group", bargap: 0.25, height: 640, margin: { l: 20, r: 20, t: 10, b: 50 },
-      xaxis: Object.assign({}, OSNOVA.xaxis, { title: { text: "Globalna utež (vsota vseh 16 je 1)" }, tickformat: ".2f", rangemode: "tozero" }),
-      yaxis: { type: "multicategory", autorange: "reversed", showline: false, showdividers: true, dividercolor: "#e4e7ea", automargin: true } }), PLOTLY_NASTAVITVE);
+const vrsticaUtezi = (oznaka, w, razred) => `<div class="wut ${razred}${w === 0 ? " wnic" : ""}"><span>${oznaka}</span><i><s style="width:${(w * 100).toFixed(1)}%"></s></i><b>${st(w, 2)}</b></div>`;
+const uteziVozla = (pod, ahp) => vrsticaUtezi("podatki", pod, "pod") + vrsticaUtezi("AHP", ahp, "ahp");
+function drevoUtezi(M, nacin) {
+  const g = nacin === "g";
+  const nic = M.utezi.filter(u => u.podatki === 0).map(u => u.parameter.toLowerCase());
+  const cr = Math.max(...M.veje.map(v => v.cr));
+  return `<div class="orodja"><span>Uteži</span>${[["l", "lokalne"], ["g", "globalne"]].map(([k, n]) => `<button class="preklop" type="button" data-nacin="${k}" aria-pressed="${k === nacin}">${n}</button>`).join("")}
+      <span class="legenda"><i style="background:#2a78d6"></i>iz podatkov</span><span class="legenda"><i style="background:#9d9c93"></i>AHP</span></div>
+    <div class="wdrevo">
+      <div class="koren">Nevarnost odseka<small>ocena = Σ globalna utež × ocena parametra (1–5)</small></div>
+      <div class="wveje">${M.veje.map(v => `<div class="wveja">
+        <div class="wvozel"><h3>${esc(v.veja)}</h3>${uteziVozla(v.podatki, v.ahp)}</div>
+        <ul class="wlisti">${M.utezi.filter(u => u.veja === v.veja).map(u => `<li class="wvozel"><span class="ime">${esc(u.parameter)}</span>${uteziVozla(g ? u.podatki : u.podatki_l, g ? u.ahp : u.ahp_l)}</li>`).join("")}</ul></div>`).join("")}</div>
+    </div>
+    <p class="uvod">${g ? "Globalna utež parametra je utež veje krat njegova utež znotraj veje; vsota vseh 16 je 1." : "Utež veje pove njen delež v oceni nevarnosti, utež parametra pa njegov delež znotraj veje; na vsaki ravni je vsota 1."}
+      Uteži iz podatkov poišče nenegativna regresija na letih 2014–2021${nic.length ? `; ${nic.length === 1 ? "parametru" : nic.length + " parametrom"} je dala 0 (${esc(nic.join(", "))}), ker ob ostalih ne izboljšajo razvrstitve odsekov` : ""}.
+      Uteži AHP so iz primerjav po parih na lestvici od 1 do 9, razmerje skladnosti CR je v vseh matrikah ${st(cr, 2)} ali manj.</p>`;
 }
 function narisiMC(o) {
   const sled = (ime, k, barva) => ({ type: "bar", orientation: "h", name: ime, y: o.map(r => r.odsek), x: o.map(r => r[k] * 100), marker: { color: barva },
